@@ -22,3 +22,6 @@ backend/.env
 ## 문서 (README.md 제외)
 *.md
 !README.md
+
+##db
+mumeom_schema_v4.sql
