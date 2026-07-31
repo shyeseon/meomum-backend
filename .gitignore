@@ -23,5 +23,5 @@ backend/.env
 *.md
 !README.md
 
-##db
-mumeom_schema_v4.sql
+## DB 설계 원본 (저장소 밖 산출물 — Flyway 마이그레이션만 추적)
+/mumeom_schema_v4.sql
