@@ -18,3 +18,7 @@ backend/.env
 
 ## 로그
 *.log
+
+## 문서 (README.md 제외)
+*.md
+!README.md
