@@ -1,0 +1,18 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "https://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.mumeom.backend.domain.record.mapper.RecordLocalAssetMapper">
+
+    <insert id="insert" parameterType="com.mumeom.backend.domain.record.entity.RecordLocalAsset">
+        INSERT INTO record_local_assets (local_asset_id, user_id, device_id, domain_type, domain_id,
+            asset_type, local_key, status, registered_at)
+        VALUES (#{localAssetId}, #{userId}, #{deviceId}, #{domainType}, #{domainId}, #{assetType},
+            #{localKey}, #{status}, #{registeredAt})
+        ON CONFLICT (user_id, local_key) DO NOTHING
+    </insert>
+
+    <update id="markMissing">
+        UPDATE record_local_assets SET status = 'MISSING'
+        WHERE user_id = #{userId} AND local_key = #{localKey}
+    </update>
+
+</mapper>

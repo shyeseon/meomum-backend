@@ -1,0 +1,32 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "https://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.mumeom.backend.domain.batch.mapper.AccountDeletionJobMapper">
+
+    <resultMap id="resultMap" type="com.mumeom.backend.domain.batch.entity.AccountDeletionJob">
+        <constructor>
+            <idArg column="deletion_job_id" javaType="String"/>
+            <arg column="user_id" javaType="String"/>
+            <arg column="email_hash" javaType="String"/>
+            <arg column="status" javaType="String"/>
+            <arg column="scheduled_at" javaType="java.time.Instant"/>
+        </constructor>
+    </resultMap>
+
+    <insert id="insert" parameterType="com.mumeom.backend.domain.batch.entity.AccountDeletionJob">
+        INSERT INTO account_deletion_jobs (deletion_job_id, user_id, email_hash, status, scheduled_at)
+        VALUES (#{deletionJobId}, #{userId}, #{emailHash}, #{status}, #{scheduledAt})
+    </insert>
+
+    <select id="findDueJobs" resultMap="resultMap">
+        SELECT deletion_job_id, user_id, email_hash, status, scheduled_at
+        FROM account_deletion_jobs
+        WHERE status <> 'COMPLETED' AND scheduled_at &lt;= now()
+        ORDER BY scheduled_at
+        LIMIT #{limit}
+    </select>
+
+    <update id="updateStatus">
+        UPDATE account_deletion_jobs SET status = #{status} WHERE deletion_job_id = #{deletionJobId}
+    </update>
+
+</mapper>

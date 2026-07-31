@@ -1,0 +1,71 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "https://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.mumeom.backend.domain.catalog.mapper.ProgramMapper">
+
+    <resultMap id="resultMap" type="com.mumeom.backend.domain.catalog.entity.Program">
+        <constructor>
+            <idArg column="program_id" javaType="String"/>
+            <arg column="facility_id" javaType="String"/>
+            <arg column="source_key" javaType="String"/>
+            <arg column="program_name" javaType="String"/>
+            <arg column="normalized_name" javaType="String"/>
+            <arg column="wellness_type" javaType="String"/>
+            <arg column="display_category" javaType="String"/>
+            <arg column="duration_type" javaType="String"/>
+            <arg column="duration_min" javaType="Integer"/>
+            <arg column="needs_reservation" javaType="boolean"/>
+            <arg column="description" javaType="String"/>
+            <arg column="thumbnail_url" javaType="String"/>
+            <arg column="price_text" javaType="String"/>
+            <arg column="difficulty" javaType="String"/>
+            <arg column="source_kind" javaType="String"/>
+            <arg column="parse_confidence" javaType="java.math.BigDecimal"/>
+            <arg column="is_active" javaType="boolean"/>
+            <arg column="created_at" javaType="java.time.Instant"/>
+        </constructor>
+    </resultMap>
+
+    <sql id="selectColumns">
+        program_id, facility_id, source_key, program_name, normalized_name, wellness_type, display_category,
+        duration_type, duration_min, needs_reservation, description, thumbnail_url, price_text, difficulty,
+        source_kind, parse_confidence, is_active, created_at
+    </sql>
+
+    <!-- 재파싱 시 DELETE 후 재삽입 금지. source_key로 UPSERT 하여 program_id를 유지한다. -->
+    <insert id="upsertBySourceKey" parameterType="com.mumeom.backend.domain.catalog.entity.Program">
+        INSERT INTO programs (program_id, facility_id, source_key, program_name, normalized_name, wellness_type,
+            display_category, duration_type, duration_min, needs_reservation, description, thumbnail_url,
+            price_text, difficulty, source_kind, parse_confidence, last_seen_at, created_at)
+        VALUES (#{programId}, #{facilityId}, #{sourceKey}, #{programName}, #{normalizedName}, #{wellnessType},
+            #{displayCategory}, #{durationType}, #{durationMin}, #{needsReservation}, #{description},
+            #{thumbnailUrl}, #{priceText}, #{difficulty}, #{sourceKind}, #{parseConfidence}, now(), now())
+        ON CONFLICT (source_key) DO UPDATE SET
+            program_name = EXCLUDED.program_name,
+            duration_type = EXCLUDED.duration_type,
+            duration_min = EXCLUDED.duration_min,
+            needs_reservation = EXCLUDED.needs_reservation,
+            description = EXCLUDED.description,
+            price_text = EXCLUDED.price_text,
+            difficulty = EXCLUDED.difficulty,
+            parse_confidence = EXCLUDED.parse_confidence,
+            last_seen_at = now(),
+            updated_at = now(),
+            is_active = true
+    </insert>
+
+    <select id="findById" resultMap="resultMap">
+        SELECT <include refid="selectColumns"/> FROM programs WHERE program_id = #{programId}
+    </select>
+
+    <select id="findSelectableByFacility" resultMap="resultMap">
+        SELECT <include refid="selectColumns"/> FROM programs
+        WHERE facility_id = #{facilityId} AND is_active AND source_kind IN ('VERIFIED','MANUAL')
+        ORDER BY created_at
+    </select>
+
+    <update id="deactivateNotSeenSince">
+        UPDATE programs SET is_active = false, updated_at = now()
+        WHERE facility_id = #{facilityId} AND (last_seen_at IS NULL OR last_seen_at &lt; #{cutoff})
+    </update>
+
+</mapper>

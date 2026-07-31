@@ -1,0 +1,62 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "https://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.mumeom.backend.domain.report.mapper.ReportGenerationJobMapper">
+
+    <resultMap id="resultMap" type="com.mumeom.backend.domain.report.entity.ReportGenerationJob">
+        <constructor>
+            <idArg column="job_id" javaType="String"/>
+            <arg column="trip_id" javaType="String"/>
+            <arg column="user_id" javaType="String"/>
+            <arg column="status" javaType="String"/>
+            <arg column="input_hash" javaType="String"/>
+            <arg column="attempt_count" javaType="int"/>
+            <arg column="requested_at" javaType="java.time.Instant"/>
+        </constructor>
+    </resultMap>
+
+    <sql id="selectColumns">
+        job_id, trip_id, user_id, status, input_hash, attempt_count, requested_at
+    </sql>
+
+    <insert id="insert" parameterType="com.mumeom.backend.domain.report.entity.ReportGenerationJob">
+        INSERT INTO report_generation_jobs (job_id, trip_id, user_id, status, input_hash, attempt_count, requested_at)
+        VALUES (#{jobId}, #{tripId}, #{userId}, #{status}, #{inputHash}, #{attemptCount}, #{requestedAt})
+    </insert>
+
+    <select id="findActiveByTrip" resultMap="resultMap">
+        SELECT <include refid="selectColumns"/> FROM report_generation_jobs
+        WHERE trip_id = #{tripId} AND status IN ('PENDING','GENERATING')
+    </select>
+
+    <select id="findById" resultMap="resultMap">
+        SELECT <include refid="selectColumns"/> FROM report_generation_jobs WHERE job_id = #{jobId}
+    </select>
+
+    <select id="lockNextPending" resultMap="resultMap">
+        SELECT <include refid="selectColumns"/> FROM report_generation_jobs
+        WHERE status = 'PENDING' AND (next_retry_at IS NULL OR next_retry_at &lt;= now())
+        ORDER BY requested_at
+        LIMIT #{limit}
+        FOR UPDATE SKIP LOCKED
+    </select>
+
+    <update id="markGenerating">
+        UPDATE report_generation_jobs
+        SET status = 'GENERATING', locked_at = now(), locked_by = #{lockedBy}, started_at = now()
+        WHERE job_id = #{jobId}
+    </update>
+
+    <update id="markSucceeded">
+        UPDATE report_generation_jobs
+        SET status = #{status}, completed_at = now(), locked_by = NULL
+        WHERE job_id = #{jobId}
+    </update>
+
+    <update id="markFailedForRetry">
+        UPDATE report_generation_jobs
+        SET status = 'PENDING', attempt_count = attempt_count + 1, error_code = #{errorCode},
+            next_retry_at = #{nextRetryAt}, locked_by = NULL
+        WHERE job_id = #{jobId}
+    </update>
+
+</mapper>

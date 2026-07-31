@@ -1,0 +1,20 @@
+## Gradle
+backend/.gradle/
+backend/build/
+!backend/gradle/wrapper/gradle-wrapper.jar
+
+## IDE
+.idea/
+*.iml
+.vscode/
+
+## OS
+.DS_Store
+
+## 환경 변수 · 로컬 설정 (실제 키 값 포함 — 커밋 금지)
+backend/src/main/resources/application-local.yml
+backend/.env
+.env
+
+## 로그
+*.log

@@ -1,0 +1,47 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "https://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.mumeom.backend.domain.survey.mapper.SurveyDefinitionMapper">
+
+    <resultMap id="surveyResultMap" type="com.mumeom.backend.domain.survey.entity.SurveyDefinition">
+        <constructor>
+            <idArg column="survey_id" javaType="String"/>
+            <arg column="survey_kind" javaType="String"/>
+            <arg column="survey_phase" javaType="String"/>
+            <arg column="version" javaType="String"/>
+            <arg column="scoring_version" javaType="String"/>
+            <arg column="scoring_config" javaType="String"/>
+            <arg column="status" javaType="String"/>
+        </constructor>
+    </resultMap>
+
+    <resultMap id="questionResultMap" type="com.mumeom.backend.domain.survey.entity.SurveyQuestion">
+        <constructor>
+            <idArg column="question_id" javaType="String"/>
+            <arg column="survey_id" javaType="String"/>
+            <arg column="question_code" javaType="String"/>
+            <arg column="dimension_code" javaType="String"/>
+            <arg column="question_text" javaType="String"/>
+            <arg column="scale_min" javaType="short"/>
+            <arg column="scale_max" javaType="short"/>
+            <arg column="display_order" javaType="int"/>
+        </constructor>
+    </resultMap>
+
+    <select id="findActive" resultMap="surveyResultMap">
+        SELECT survey_id, survey_kind, survey_phase, version, scoring_version, scoring_config::text AS scoring_config, status
+        FROM survey_definitions
+        WHERE survey_kind = #{surveyKind}
+          AND (survey_phase = #{surveyPhase} OR (#{surveyPhase} IS NULL AND survey_phase IS NULL))
+          AND status = 'ACTIVE'
+        ORDER BY effective_from DESC
+        LIMIT 1
+    </select>
+
+    <select id="findQuestions" resultMap="questionResultMap">
+        SELECT question_id, survey_id, question_code, dimension_code, question_text, scale_min, scale_max, display_order
+        FROM survey_questions
+        WHERE survey_id = #{surveyId} AND is_active
+        ORDER BY display_order
+    </select>
+
+</mapper>

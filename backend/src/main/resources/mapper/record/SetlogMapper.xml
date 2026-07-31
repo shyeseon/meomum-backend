@@ -1,0 +1,46 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "https://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.mumeom.backend.domain.record.mapper.SetlogMapper">
+
+    <resultMap id="resultMap" type="com.mumeom.backend.domain.record.entity.Setlog">
+        <constructor>
+            <idArg column="setlog_id" javaType="String"/>
+            <arg column="user_id" javaType="String"/>
+            <arg column="trip_id" javaType="String"/>
+            <arg column="itinerary_item_id" javaType="String"/>
+            <arg column="log_date" javaType="java.time.LocalDate"/>
+            <arg column="title" javaType="String"/>
+            <arg column="location_name" javaType="String"/>
+            <arg column="main_emotion" javaType="String"/>
+            <arg column="score_body_relaxation" javaType="Short"/>
+            <arg column="score_mental_calm" javaType="Short"/>
+            <arg column="score_vitality" javaType="Short"/>
+            <arg column="score_recovery_sense" javaType="Short"/>
+            <arg column="photo_local_key" javaType="String"/>
+            <arg column="memo" javaType="String"/>
+            <arg column="created_at" javaType="java.time.Instant"/>
+        </constructor>
+    </resultMap>
+
+    <insert id="insert" parameterType="com.mumeom.backend.domain.record.entity.Setlog">
+        INSERT INTO setlogs (setlog_id, user_id, trip_id, itinerary_item_id, log_date, title, location_name,
+            main_emotion, score_body_relaxation, score_mental_calm, score_vitality, score_recovery_sense,
+            photo_local_key, memo, created_at)
+        VALUES (#{setlogId}, #{userId}, #{tripId}, #{itineraryItemId}, #{logDate}, #{title}, #{locationName},
+            #{mainEmotion}, #{scoreBodyRelaxation}, #{scoreMentalCalm}, #{scoreVitality}, #{scoreRecoverySense},
+            #{photoLocalKey}, #{memo}, #{createdAt})
+    </insert>
+
+    <select id="findByUser" resultMap="resultMap">
+        SELECT setlog_id, user_id, trip_id, itinerary_item_id, log_date, title, location_name, main_emotion,
+               score_body_relaxation, score_mental_calm, score_vitality, score_recovery_sense, photo_local_key,
+               memo, created_at
+        FROM setlogs WHERE user_id = #{userId} ORDER BY log_date DESC, created_at DESC LIMIT #{limit}
+    </select>
+
+    <insert id="insertEmotionTag">
+        INSERT INTO setlog_emotions (setlog_id, tag_code) VALUES (#{setlogId}, #{tagCode})
+        ON CONFLICT DO NOTHING
+    </insert>
+
+</mapper>

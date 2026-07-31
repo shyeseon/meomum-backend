@@ -1,0 +1,50 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "https://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.mumeom.backend.domain.account.mapper.UserConsentMapper">
+
+    <resultMap id="userConsentResultMap" type="com.mumeom.backend.domain.account.entity.UserConsent">
+        <constructor>
+            <idArg column="consent_id" javaType="String"/>
+            <arg column="user_id" javaType="String"/>
+            <arg column="consent_type" javaType="String"/>
+            <arg column="policy_version" javaType="String"/>
+            <arg column="policy_hash" javaType="String"/>
+            <arg column="is_required" javaType="boolean"/>
+            <arg column="is_agreed" javaType="boolean"/>
+            <arg column="collection_channel" javaType="String"/>
+            <arg column="agreed_at" javaType="java.time.Instant"/>
+            <arg column="withdrawn_at" javaType="java.time.Instant"/>
+        </constructor>
+    </resultMap>
+
+    <insert id="insert" parameterType="com.mumeom.backend.domain.account.entity.UserConsent">
+        INSERT INTO user_consents (consent_id, user_id, consent_type, policy_version, policy_hash,
+                                    is_required, is_agreed, collection_channel, agreed_at)
+        VALUES (#{consentId}, #{userId}, #{consentType}, #{policyVersion}, #{policyHash},
+                #{required}, #{agreed}, #{collectionChannel}, #{agreedAt})
+        ON CONFLICT (user_id, consent_type, policy_version)
+        DO UPDATE SET is_agreed = EXCLUDED.is_agreed, agreed_at = EXCLUDED.agreed_at, withdrawn_at = NULL
+    </insert>
+
+    <select id="findValidByUser" resultMap="userConsentResultMap">
+        SELECT consent_id, user_id, consent_type, policy_version, policy_hash, is_required,
+               is_agreed, collection_channel, agreed_at, withdrawn_at
+        FROM user_consents
+        WHERE user_id = #{userId} AND withdrawn_at IS NULL AND is_agreed
+    </select>
+
+    <select id="hasValidConsent" resultType="boolean">
+        SELECT EXISTS(
+            SELECT 1 FROM user_consents
+            WHERE user_id = #{userId} AND consent_type = #{consentType}
+              AND withdrawn_at IS NULL AND is_agreed
+        )
+    </select>
+
+    <update id="withdraw">
+        UPDATE user_consents
+        SET withdrawn_at = now()
+        WHERE user_id = #{userId} AND consent_type = #{consentType} AND withdrawn_at IS NULL
+    </update>
+
+</mapper>

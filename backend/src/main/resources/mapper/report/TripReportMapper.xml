@@ -1,0 +1,68 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "https://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.mumeom.backend.domain.report.mapper.TripReportMapper">
+
+    <resultMap id="reportResultMap" type="com.mumeom.backend.domain.report.entity.TripReport">
+        <constructor>
+            <idArg column="report_id" javaType="String"/>
+            <arg column="trip_id" javaType="String"/>
+            <arg column="user_id" javaType="String"/>
+            <arg column="job_id" javaType="String"/>
+            <arg column="computed_json" javaType="String"/>
+            <arg column="report_json" javaType="String"/>
+            <arg column="summary_text" javaType="String"/>
+            <arg column="created_at" javaType="java.time.Instant"/>
+        </constructor>
+    </resultMap>
+
+    <resultMap id="detailResultMap" type="com.mumeom.backend.domain.report.entity.ReportDetail">
+        <constructor>
+            <idArg column="detail_id" javaType="String"/>
+            <arg column="report_id" javaType="String"/>
+            <arg column="itinerary_item_id" javaType="String"/>
+            <arg column="display_order" javaType="int"/>
+            <arg column="body_relaxation_before" javaType="Short"/>
+            <arg column="body_relaxation_after" javaType="Short"/>
+            <arg column="mental_calm_before" javaType="Short"/>
+            <arg column="mental_calm_after" javaType="Short"/>
+            <arg column="vitality_before" javaType="Short"/>
+            <arg column="vitality_after" javaType="Short"/>
+            <arg column="recovery_sense_before" javaType="Short"/>
+            <arg column="recovery_sense_after" javaType="Short"/>
+            <arg column="comparison_status" javaType="String"/>
+            <arg column="summary_text" javaType="String"/>
+        </constructor>
+    </resultMap>
+
+    <insert id="insert" parameterType="com.mumeom.backend.domain.report.entity.TripReport">
+        INSERT INTO trip_reports (report_id, trip_id, user_id, job_id, computed_json, report_json,
+            summary_text, created_at)
+        VALUES (#{reportId}, #{tripId}, #{userId}, #{jobId}, #{computedJson}::jsonb, #{reportJson}::jsonb,
+            #{summaryText}, #{createdAt})
+    </insert>
+
+    <insert id="insertDetail" parameterType="com.mumeom.backend.domain.report.entity.ReportDetail">
+        INSERT INTO report_details (detail_id, report_id, itinerary_item_id, display_order,
+            body_relaxation_before, body_relaxation_after, mental_calm_before, mental_calm_after,
+            vitality_before, vitality_after, recovery_sense_before, recovery_sense_after,
+            comparison_status, summary_text)
+        VALUES (#{detailId}, #{reportId}, #{itineraryItemId}, #{displayOrder},
+            #{bodyRelaxationBefore}, #{bodyRelaxationAfter}, #{mentalCalmBefore}, #{mentalCalmAfter},
+            #{vitalityBefore}, #{vitalityAfter}, #{recoverySenseBefore}, #{recoverySenseAfter},
+            #{comparisonStatus}, #{summaryText})
+    </insert>
+
+    <select id="findByTrip" resultMap="reportResultMap">
+        SELECT report_id, trip_id, user_id, job_id, computed_json::text AS computed_json,
+               report_json::text AS report_json, summary_text, created_at
+        FROM trip_reports WHERE trip_id = #{tripId}
+    </select>
+
+    <select id="findDetailsByReport" resultMap="detailResultMap">
+        SELECT detail_id, report_id, itinerary_item_id, display_order, body_relaxation_before,
+               body_relaxation_after, mental_calm_before, mental_calm_after, vitality_before, vitality_after,
+               recovery_sense_before, recovery_sense_after, comparison_status, summary_text
+        FROM report_details WHERE report_id = #{reportId} ORDER BY display_order
+    </select>
+
+</mapper>

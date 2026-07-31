@@ -1,0 +1,30 @@
+package com.mumeom.backend.domain.trip.service;
+
+import com.mumeom.backend.domain.trip.dto.CreateTripRequest;
+import com.mumeom.backend.domain.trip.dto.ItineraryItemRequest;
+import com.mumeom.backend.domain.trip.entity.Trip;
+import com.mumeom.backend.domain.trip.entity.TripItineraryItem;
+
+import java.util.List;
+
+public interface TripService {
+
+    /** 직접 생성 — MY에서 "새 일정 만들기". 빈 상태에서 시작한다. */
+    Trip createManual(String userId, CreateTripRequest request);
+
+    /** 자동 생성 — 시설 상세에서 "이 프로그램으로 일정 짜주기". 템플릿 기반으로 코스가 채워진다. */
+    Trip createFromProgram(String userId, String programId);
+
+    Trip getTrip(String userId, String tripId);
+
+    List<Trip> getMyTrips(String userId, String status);
+
+    List<TripItineraryItem> getTimeline(String userId, String tripId);
+
+    TripItineraryItem addItineraryItem(String userId, String tripId, ItineraryItemRequest request);
+
+    void removeItineraryItem(String userId, String tripId, String itineraryItemId);
+
+    /** DRAFT -> PLANNED -> ONGOING -> COMPLETED, 어느 단계에서든 -> CANCELLED. REPORTED는 존재하지 않는 상태다. */
+    void transitionStatus(String userId, String tripId, String nextStatus);
+}

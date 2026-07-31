@@ -1,0 +1,106 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "https://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.mumeom.backend.domain.catalog.mapper.FacilityMapper">
+
+    <resultMap id="resultMap" type="com.mumeom.backend.domain.catalog.entity.Facility">
+        <constructor>
+            <idArg column="facility_id" javaType="String"/>
+            <arg column="content_id" javaType="String"/>
+            <arg column="content_type_id" javaType="String"/>
+            <arg column="facility_name" javaType="String"/>
+            <arg column="thema_cd" javaType="String"/>
+            <arg column="base_addr" javaType="String"/>
+            <arg column="detail_addr" javaType="String"/>
+            <arg column="zip_cd" javaType="String"/>
+            <arg column="ldong_regn_cd" javaType="String"/>
+            <arg column="ldong_signgu_cd" javaType="String"/>
+            <arg column="map_x" javaType="java.math.BigDecimal"/>
+            <arg column="map_y" javaType="java.math.BigDecimal"/>
+            <arg column="first_image" javaType="String"/>
+            <arg column="first_image2" javaType="String"/>
+            <arg column="tel" javaType="String"/>
+            <arg column="overview" javaType="String"/>
+            <arg column="use_time" javaType="String"/>
+            <arg column="rest_date" javaType="String"/>
+            <arg column="parking" javaType="String"/>
+            <arg column="exp_guide_raw" javaType="String"/>
+            <arg column="api_mdfcn_at" javaType="java.time.Instant"/>
+            <arg column="is_shown" javaType="boolean"/>
+            <arg column="last_seen_at" javaType="java.time.Instant"/>
+            <arg column="wellness_type" javaType="String"/>
+            <arg column="is_type_confirmed" javaType="boolean"/>
+            <arg column="is_gov_certified" javaType="boolean"/>
+            <arg column="certified_year" javaType="Integer"/>
+            <arg column="is_curated" javaType="boolean"/>
+            <arg column="tags" javaType="String"/>
+            <arg column="is_active" javaType="boolean"/>
+            <arg column="created_at" javaType="java.time.Instant"/>
+            <arg column="updated_at" javaType="java.time.Instant"/>
+        </constructor>
+    </resultMap>
+
+    <sql id="selectColumns">
+        facility_id, content_id, content_type_id, facility_name, thema_cd, base_addr, detail_addr, zip_cd,
+        ldong_regn_cd, ldong_signgu_cd, map_x, map_y, first_image, first_image2, tel, overview, use_time,
+        rest_date, parking, exp_guide_raw, api_mdfcn_at, is_shown, last_seen_at,
+        wellness_type, is_type_confirmed, is_gov_certified, certified_year, is_curated, tags,
+        is_active, created_at, updated_at
+    </sql>
+
+    <!-- 큐레이션 컬럼(wellness_type, is_type_confirmed, is_gov_certified, is_curated, tags)은
+         절대 SET 대상에 포함하지 않는다 (AGENTS.md 4.1절). -->
+    <insert id="upsertFromApi" parameterType="com.mumeom.backend.domain.catalog.entity.Facility">
+        INSERT INTO facilities (facility_id, content_id, content_type_id, facility_name, thema_cd, base_addr,
+            detail_addr, zip_cd, ldong_regn_cd, ldong_signgu_cd, map_x, map_y, first_image, first_image2,
+            tel, overview, use_time, rest_date, parking, exp_guide_raw, api_mdfcn_at, is_shown, last_seen_at,
+            created_at)
+        VALUES (#{facilityId}, #{contentId}, #{contentTypeId}, #{facilityName}, #{themaCd}, #{baseAddr},
+            #{detailAddr}, #{zipCd}, #{ldongRegnCd}, #{ldongSignguCd}, #{mapX}, #{mapY}, #{firstImage},
+            #{firstImage2}, #{tel}, #{overview}, #{useTime}, #{restDate}, #{parking}, #{expGuideRaw},
+            #{apiMdfcnAt}, #{isShown}, #{lastSeenAt}, now())
+        ON CONFLICT (content_id) DO UPDATE SET
+            facility_name = EXCLUDED.facility_name,
+            thema_cd = EXCLUDED.thema_cd,
+            base_addr = EXCLUDED.base_addr,
+            detail_addr = EXCLUDED.detail_addr,
+            zip_cd = EXCLUDED.zip_cd,
+            ldong_regn_cd = EXCLUDED.ldong_regn_cd,
+            ldong_signgu_cd = EXCLUDED.ldong_signgu_cd,
+            map_x = EXCLUDED.map_x,
+            map_y = EXCLUDED.map_y,
+            first_image = EXCLUDED.first_image,
+            first_image2 = EXCLUDED.first_image2,
+            tel = EXCLUDED.tel,
+            overview = EXCLUDED.overview,
+            use_time = EXCLUDED.use_time,
+            rest_date = EXCLUDED.rest_date,
+            parking = EXCLUDED.parking,
+            exp_guide_raw = EXCLUDED.exp_guide_raw,
+            api_mdfcn_at = EXCLUDED.api_mdfcn_at,
+            last_seen_at = EXCLUDED.last_seen_at,
+            updated_at = now()
+    </insert>
+
+    <select id="findById" resultMap="resultMap">
+        SELECT <include refid="selectColumns"/> FROM facilities WHERE facility_id = #{facilityId} AND is_active
+    </select>
+
+    <select id="findByContentId" resultMap="resultMap">
+        SELECT <include refid="selectColumns"/> FROM facilities WHERE content_id = #{contentId}
+    </select>
+
+    <select id="findByTypeAndRegion" resultMap="resultMap">
+        SELECT <include refid="selectColumns"/> FROM facilities
+        WHERE is_type_confirmed AND is_active
+        <if test="wellnessType != null">AND wellness_type = #{wellnessType}</if>
+        <if test="ldongRegnCd != null">AND ldong_regn_cd = #{ldongRegnCd}</if>
+        ORDER BY facility_name
+        LIMIT #{limit} OFFSET #{offset}
+    </select>
+
+    <update id="deactivateNotSeenSince">
+        UPDATE facilities SET is_active = false, updated_at = now()
+        WHERE last_seen_at IS NULL OR last_seen_at &lt; #{cutoff}
+    </update>
+
+</mapper>

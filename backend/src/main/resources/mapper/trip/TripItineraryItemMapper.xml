@@ -1,0 +1,57 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "https://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.mumeom.backend.domain.trip.mapper.TripItineraryItemMapper">
+
+    <resultMap id="resultMap" type="com.mumeom.backend.domain.trip.entity.TripItineraryItem">
+        <constructor>
+            <idArg column="itinerary_item_id" javaType="String"/>
+            <arg column="trip_id" javaType="String"/>
+            <arg column="user_id" javaType="String"/>
+            <arg column="item_type" javaType="String"/>
+            <arg column="day_no" javaType="int"/>
+            <arg column="start_time" javaType="java.time.LocalTime"/>
+            <arg column="end_time" javaType="java.time.LocalTime"/>
+            <arg column="display_order" javaType="int"/>
+            <arg column="title_snapshot" javaType="String"/>
+            <arg column="address_snapshot" javaType="String"/>
+            <arg column="facility_name_snapshot" javaType="String"/>
+            <arg column="wellness_type_snapshot" javaType="String"/>
+            <arg column="program_id" javaType="String"/>
+            <arg column="facility_id" javaType="String"/>
+            <arg column="map_x" javaType="java.math.BigDecimal"/>
+            <arg column="map_y" javaType="java.math.BigDecimal"/>
+            <arg column="memo" javaType="String"/>
+            <arg column="created_at" javaType="java.time.Instant"/>
+        </constructor>
+    </resultMap>
+
+    <sql id="selectColumns">
+        itinerary_item_id, trip_id, user_id, item_type, day_no, start_time, end_time, display_order,
+        title_snapshot, address_snapshot, facility_name_snapshot, wellness_type_snapshot, program_id,
+        facility_id, map_x, map_y, memo, created_at
+    </sql>
+
+    <insert id="insert" parameterType="com.mumeom.backend.domain.trip.entity.TripItineraryItem">
+        INSERT INTO trip_itinerary_items (itinerary_item_id, trip_id, user_id, item_type, day_no, start_time,
+            end_time, display_order, title_snapshot, address_snapshot, facility_name_snapshot,
+            wellness_type_snapshot, program_id, facility_id, map_x, map_y, memo, created_at)
+        VALUES (#{itineraryItemId}, #{tripId}, #{userId}, #{itemType}, #{dayNo}, #{startTime}, #{endTime},
+            #{displayOrder}, #{titleSnapshot}, #{addressSnapshot}, #{facilityNameSnapshot},
+            #{wellnessTypeSnapshot}, #{programId}, #{facilityId}, #{mapX}, #{mapY}, #{memo}, #{createdAt})
+    </insert>
+
+    <select id="findById" resultMap="resultMap">
+        SELECT <include refid="selectColumns"/> FROM trip_itinerary_items WHERE itinerary_item_id = #{itineraryItemId}
+    </select>
+
+    <select id="findByTrip" resultMap="resultMap">
+        SELECT <include refid="selectColumns"/> FROM trip_itinerary_items
+        WHERE trip_id = #{tripId}
+        ORDER BY day_no, start_time, display_order
+    </select>
+
+    <delete id="delete">
+        DELETE FROM trip_itinerary_items WHERE itinerary_item_id = #{itineraryItemId} AND user_id = #{userId}
+    </delete>
+
+</mapper>

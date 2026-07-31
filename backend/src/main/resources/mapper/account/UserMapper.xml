@@ -1,0 +1,70 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "https://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.mumeom.backend.domain.account.mapper.UserMapper">
+
+    <resultMap id="userResultMap" type="com.mumeom.backend.domain.account.entity.User">
+        <constructor>
+            <idArg column="user_id" javaType="String"/>
+            <arg column="email" javaType="String"/>
+            <arg column="nickname" javaType="String"/>
+            <arg column="password_hash" javaType="String"/>
+            <arg column="password_algo" javaType="String"/>
+            <arg column="profile_image_object_key" javaType="String"/>
+            <arg column="bio" javaType="String"/>
+            <arg column="home_region_cd" javaType="String"/>
+            <arg column="push_enabled" javaType="boolean"/>
+            <arg column="email_verified_at" javaType="java.time.Instant"/>
+            <arg column="last_login_at" javaType="java.time.Instant"/>
+            <arg column="created_at" javaType="java.time.Instant"/>
+            <arg column="updated_at" javaType="java.time.Instant"/>
+            <arg column="deleted_at" javaType="java.time.Instant"/>
+        </constructor>
+    </resultMap>
+
+    <insert id="insert" parameterType="com.mumeom.backend.domain.account.entity.User">
+        INSERT INTO users (user_id, email, nickname, password_hash, password_algo,
+                            push_enabled, created_at)
+        VALUES (#{userId}, #{email}, #{nickname}, #{passwordHash}, #{passwordAlgo},
+                #{pushEnabled}, #{createdAt})
+    </insert>
+
+    <select id="findByIdActive" resultMap="userResultMap">
+        SELECT user_id, email, nickname, password_hash, password_algo, profile_image_object_key,
+               bio, home_region_cd, push_enabled, email_verified_at, last_login_at,
+               created_at, updated_at, deleted_at
+        FROM users
+        WHERE user_id = #{userId} AND deleted_at IS NULL
+    </select>
+
+    <select id="findByEmailActive" resultMap="userResultMap">
+        SELECT user_id, email, nickname, password_hash, password_algo, profile_image_object_key,
+               bio, home_region_cd, push_enabled, email_verified_at, last_login_at,
+               created_at, updated_at, deleted_at
+        FROM users
+        WHERE lower(email) = lower(#{email}) AND deleted_at IS NULL
+    </select>
+
+    <select id="existsByEmail" resultType="boolean">
+        SELECT EXISTS(
+            SELECT 1 FROM users WHERE lower(email) = lower(#{email}) AND deleted_at IS NULL
+        )
+    </select>
+
+    <update id="updateProfile">
+        UPDATE users
+        SET nickname = #{nickname},
+            bio = #{bio},
+            home_region_cd = #{homeRegionCd},
+            updated_at = now()
+        WHERE user_id = #{userId} AND deleted_at IS NULL
+    </update>
+
+    <update id="updateLastLoginAt">
+        UPDATE users SET last_login_at = now() WHERE user_id = #{userId}
+    </update>
+
+    <update id="markDeleted">
+        UPDATE users SET deleted_at = now() WHERE user_id = #{userId}
+    </update>
+
+</mapper>

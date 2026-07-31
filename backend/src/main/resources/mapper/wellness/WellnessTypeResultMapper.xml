@@ -1,0 +1,49 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "https://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.mumeom.backend.domain.wellness.mapper.WellnessTypeResultMapper">
+
+    <resultMap id="resultMap" type="com.mumeom.backend.domain.wellness.entity.WellnessTypeResult">
+        <constructor>
+            <idArg column="result_id" javaType="String"/>
+            <arg column="user_id" javaType="String"/>
+            <arg column="survey_id" javaType="String"/>
+            <arg column="wellness_type" javaType="String"/>
+            <arg column="score_forest" javaType="java.math.BigDecimal"/>
+            <arg column="score_water" javaType="java.math.BigDecimal"/>
+            <arg column="score_inner" javaType="java.math.BigDecimal"/>
+            <arg column="score_activity" javaType="java.math.BigDecimal"/>
+            <arg column="raw_answers_json" javaType="String"/>
+            <arg column="score_details_json" javaType="String"/>
+            <arg column="survey_version" javaType="String"/>
+            <arg column="scoring_version" javaType="String"/>
+            <arg column="is_current" javaType="boolean"/>
+            <arg column="calculated_at" javaType="java.time.Instant"/>
+        </constructor>
+    </resultMap>
+
+    <!-- 재검사 시 기존 is_current를 먼저 false로 내린 뒤 신규 행을 current=true로 삽입한다 (ux_wtr_user_current 부분 유니크 인덱스) -->
+    <update id="clearCurrent">
+        UPDATE wellness_type_results SET is_current = false
+        WHERE user_id = #{userId} AND is_current
+    </update>
+
+    <insert id="insert" parameterType="com.mumeom.backend.domain.wellness.entity.WellnessTypeResult">
+        INSERT INTO wellness_type_results (result_id, user_id, survey_id, wellness_type,
+            score_forest, score_water, score_inner, score_activity,
+            raw_answers_json, score_details_json, survey_version, scoring_version, is_current, calculated_at)
+        VALUES (#{resultId}, #{userId}, #{surveyId}, #{wellnessType},
+            #{scoreForest}, #{scoreWater}, #{scoreInner}, #{scoreActivity},
+            #{rawAnswersJson}::jsonb, #{scoreDetailsJson}::jsonb, #{surveyVersion}, #{scoringVersion},
+            #{current}, #{calculatedAt})
+    </insert>
+
+    <select id="findCurrent" resultMap="resultMap">
+        SELECT result_id, user_id, survey_id, wellness_type, score_forest, score_water, score_inner,
+               score_activity, raw_answers_json::text AS raw_answers_json,
+               score_details_json::text AS score_details_json, survey_version, scoring_version,
+               is_current, calculated_at
+        FROM wellness_type_results
+        WHERE user_id = #{userId} AND is_current
+    </select>
+
+</mapper>

@@ -1,0 +1,56 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "https://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.mumeom.backend.domain.survey.mapper.TripSurveyResponseMapper">
+
+    <resultMap id="responseResultMap" type="com.mumeom.backend.domain.survey.entity.TripSurveyResponse">
+        <constructor>
+            <idArg column="response_id" javaType="String"/>
+            <arg column="user_id" javaType="String"/>
+            <arg column="trip_id" javaType="String"/>
+            <arg column="survey_id" javaType="String"/>
+            <arg column="survey_phase" javaType="String"/>
+            <arg column="survey_version" javaType="String"/>
+            <arg column="scoring_version" javaType="String"/>
+            <arg column="anticipation_score" javaType="java.math.BigDecimal"/>
+            <arg column="immersion_score" javaType="java.math.BigDecimal"/>
+            <arg column="social_score" javaType="java.math.BigDecimal"/>
+            <arg column="reminiscence_score" javaType="java.math.BigDecimal"/>
+            <arg column="post_overall_score" javaType="java.math.BigDecimal"/>
+            <arg column="full_profile_score" javaType="java.math.BigDecimal"/>
+            <arg column="raw_answers_json" javaType="String"/>
+            <arg column="submitted_at" javaType="java.time.Instant"/>
+        </constructor>
+    </resultMap>
+
+    <sql id="selectColumns">
+        response_id, user_id, trip_id, survey_id, survey_phase, survey_version, scoring_version,
+        anticipation_score, immersion_score, social_score, reminiscence_score, post_overall_score,
+        full_profile_score, raw_answers_json::text AS raw_answers_json, submitted_at
+    </sql>
+
+    <insert id="insert" parameterType="com.mumeom.backend.domain.survey.entity.TripSurveyResponse">
+        INSERT INTO trip_survey_responses (response_id, user_id, trip_id, survey_id, survey_phase,
+            survey_version, scoring_version, anticipation_score, immersion_score, social_score,
+            reminiscence_score, post_overall_score, full_profile_score, raw_answers_json, submitted_at)
+        VALUES (#{responseId}, #{userId}, #{tripId}, #{surveyId}, #{surveyPhase}, #{surveyVersion},
+            #{scoringVersion}, #{anticipationScore}, #{immersionScore}, #{socialScore}, #{reminiscenceScore},
+            #{postOverallScore}, #{fullProfileScore}, #{rawAnswersJson}::jsonb, #{submittedAt})
+    </insert>
+
+    <insert id="insertAnswer" parameterType="com.mumeom.backend.domain.survey.entity.TripSurveyAnswer">
+        INSERT INTO trip_survey_answers (answer_id, response_id, user_id, trip_id, question_code,
+            dimension_code, answer_value, survey_version, answered_at)
+        VALUES (#{answerId}, #{responseId}, #{userId}, #{tripId}, #{questionCode}, #{dimensionCode},
+            #{answerValue}, #{surveyVersion}, #{answeredAt})
+    </insert>
+
+    <select id="findByTripAndPhase" resultMap="responseResultMap">
+        SELECT <include refid="selectColumns"/> FROM trip_survey_responses
+        WHERE trip_id = #{tripId} AND survey_phase = #{surveyPhase}
+    </select>
+
+    <select id="findByTrip" resultMap="responseResultMap">
+        SELECT <include refid="selectColumns"/> FROM trip_survey_responses WHERE trip_id = #{tripId}
+    </select>
+
+</mapper>

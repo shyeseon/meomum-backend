@@ -1,0 +1,56 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "https://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.mumeom.backend.domain.trip.mapper.TripMapper">
+
+    <resultMap id="resultMap" type="com.mumeom.backend.domain.trip.entity.Trip">
+        <constructor>
+            <idArg column="trip_id" javaType="String"/>
+            <arg column="user_id" javaType="String"/>
+            <arg column="trip_title" javaType="String"/>
+            <arg column="template_id" javaType="String"/>
+            <arg column="region_name" javaType="String"/>
+            <arg column="cover_photo_local_key" javaType="String"/>
+            <arg column="main_emotion" javaType="String"/>
+            <arg column="start_date" javaType="java.time.LocalDate"/>
+            <arg column="end_date" javaType="java.time.LocalDate"/>
+            <arg column="status" javaType="String"/>
+            <arg column="type_at_trip" javaType="String"/>
+            <arg column="created_from" javaType="String"/>
+            <arg column="created_at" javaType="java.time.Instant"/>
+            <arg column="updated_at" javaType="java.time.Instant"/>
+        </constructor>
+    </resultMap>
+
+    <sql id="selectColumns">
+        trip_id, user_id, trip_title, template_id, region_name, cover_photo_local_key, main_emotion,
+        start_date, end_date, status, type_at_trip, created_from, created_at, updated_at
+    </sql>
+
+    <insert id="insert" parameterType="com.mumeom.backend.domain.trip.entity.Trip">
+        INSERT INTO trips (trip_id, user_id, trip_title, template_id, region_name, type_at_trip,
+            created_from, status, created_at)
+        VALUES (#{tripId}, #{userId}, #{tripTitle}, #{templateId}, #{regionName}, #{typeAtTrip},
+            #{createdFrom}, #{status}, #{createdAt})
+    </insert>
+
+    <select id="findByIdForUser" resultMap="resultMap">
+        SELECT <include refid="selectColumns"/> FROM trips WHERE trip_id = #{tripId} AND user_id = #{userId}
+    </select>
+
+    <select id="findByUser" resultMap="resultMap">
+        SELECT <include refid="selectColumns"/> FROM trips
+        WHERE user_id = #{userId}
+        <if test="status != null">AND status = #{status}</if>
+        ORDER BY start_date DESC, created_at DESC
+    </select>
+
+    <update id="updateStatus">
+        UPDATE trips SET status = #{status}, updated_at = now() WHERE trip_id = #{tripId}
+    </update>
+
+    <update id="updateDates">
+        UPDATE trips SET start_date = #{startDate}, end_date = #{endDate}, updated_at = now()
+        WHERE trip_id = #{tripId}
+    </update>
+
+</mapper>

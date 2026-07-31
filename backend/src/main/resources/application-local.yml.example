@@ -1,0 +1,22 @@
+# 로컬 개발용 오버라이드 예시.
+# 이 파일을 application-local.yml 로 복사한 뒤 실제 값을 채운다.
+# application-local.yml 은 .gitignore 에 등록되어 커밋되지 않는다.
+
+spring:
+  datasource:
+    url: jdbc:postgresql://localhost:5432/mumeom
+    username: mumeom
+    password: mumeom
+
+mumeom:
+  jwt:
+    secret: local-dev-secret-change-me-32bytes-min
+  tour-api:
+    service-key: YOUR_TOUR_API_KEY
+  llm:
+    api-key: YOUR_LLM_API_KEY
+    model: YOUR_LLM_MODEL
+
+logging:
+  level:
+    com.mumeom.backend: DEBUG

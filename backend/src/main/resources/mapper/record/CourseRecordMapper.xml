@@ -1,0 +1,51 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "https://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.mumeom.backend.domain.record.mapper.CourseRecordMapper">
+
+    <resultMap id="resultMap" type="com.mumeom.backend.domain.record.entity.CourseRecord">
+        <constructor>
+            <idArg column="course_record_id" javaType="String"/>
+            <arg column="user_id" javaType="String"/>
+            <arg column="trip_id" javaType="String"/>
+            <arg column="itinerary_item_id" javaType="String"/>
+            <arg column="record_phase" javaType="String"/>
+            <arg column="score_body_relaxation" javaType="Short"/>
+            <arg column="score_mental_calm" javaType="Short"/>
+            <arg column="score_vitality" javaType="Short"/>
+            <arg column="score_recovery_sense" javaType="Short"/>
+            <arg column="photo_local_key" javaType="String"/>
+            <arg column="memo" javaType="String"/>
+            <arg column="survey_version" javaType="String"/>
+            <arg column="recorded_at" javaType="java.time.Instant"/>
+        </constructor>
+    </resultMap>
+
+    <sql id="selectColumns">
+        course_record_id, user_id, trip_id, itinerary_item_id, record_phase, score_body_relaxation,
+        score_mental_calm, score_vitality, score_recovery_sense, photo_local_key, memo, survey_version, recorded_at
+    </sql>
+
+    <insert id="insert" parameterType="com.mumeom.backend.domain.record.entity.CourseRecord">
+        INSERT INTO course_records (course_record_id, user_id, trip_id, itinerary_item_id, record_phase,
+            score_body_relaxation, score_mental_calm, score_vitality, score_recovery_sense, photo_local_key,
+            memo, survey_version, recorded_at, created_at)
+        VALUES (#{courseRecordId}, #{userId}, #{tripId}, #{itineraryItemId}, #{recordPhase},
+            #{scoreBodyRelaxation}, #{scoreMentalCalm}, #{scoreVitality}, #{scoreRecoverySense},
+            #{photoLocalKey}, #{memo}, #{surveyVersion}, #{recordedAt}, now())
+    </insert>
+
+    <select id="findByItemAndPhase" resultMap="resultMap">
+        SELECT <include refid="selectColumns"/> FROM course_records
+        WHERE itinerary_item_id = #{itineraryItemId} AND record_phase = #{recordPhase}
+    </select>
+
+    <select id="findByTrip" resultMap="resultMap">
+        SELECT <include refid="selectColumns"/> FROM course_records WHERE trip_id = #{tripId} ORDER BY recorded_at
+    </select>
+
+    <insert id="insertEmotionTag">
+        INSERT INTO course_record_emotions (course_record_id, tag_code) VALUES (#{courseRecordId}, #{tagCode})
+        ON CONFLICT DO NOTHING
+    </insert>
+
+</mapper>

@@ -1,0 +1,43 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "https://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.mumeom.backend.domain.catalog.mapper.CourseTemplateMapper">
+
+    <resultMap id="templateResultMap" type="com.mumeom.backend.domain.catalog.entity.CourseTemplate">
+        <constructor>
+            <idArg column="template_id" javaType="String"/>
+            <arg column="title" javaType="String"/>
+            <arg column="wellness_type" javaType="String"/>
+            <arg column="region_name" javaType="String"/>
+            <arg column="duration_nights" javaType="int"/>
+            <arg column="cover_image_url" javaType="String"/>
+            <arg column="description" javaType="String"/>
+            <arg column="is_active" javaType="boolean"/>
+        </constructor>
+    </resultMap>
+
+    <resultMap id="itemResultMap" type="com.mumeom.backend.domain.catalog.entity.TemplateItem">
+        <constructor>
+            <idArg column="item_id" javaType="String"/>
+            <arg column="template_id" javaType="String"/>
+            <arg column="item_type" javaType="String"/>
+            <arg column="day_no" javaType="int"/>
+            <arg column="start_time" javaType="java.time.LocalTime"/>
+            <arg column="item_name" javaType="String"/>
+            <arg column="program_id" javaType="String"/>
+            <arg column="display_order" javaType="int"/>
+        </constructor>
+    </resultMap>
+
+    <select id="findById" resultMap="templateResultMap">
+        SELECT template_id, title, wellness_type, region_name, duration_nights, cover_image_url,
+               description, is_active
+        FROM course_templates WHERE template_id = #{templateId} AND is_active
+    </select>
+
+    <select id="findItemsByTemplate" resultMap="itemResultMap">
+        SELECT item_id, template_id, item_type, day_no, start_time, item_name, program_id, display_order
+        FROM template_items WHERE template_id = #{templateId}
+        ORDER BY day_no, display_order
+    </select>
+
+</mapper>

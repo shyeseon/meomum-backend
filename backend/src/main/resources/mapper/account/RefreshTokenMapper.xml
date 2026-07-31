@@ -1,0 +1,47 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "https://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.mumeom.backend.domain.account.mapper.RefreshTokenMapper">
+
+    <resultMap id="refreshTokenResultMap" type="com.mumeom.backend.domain.account.entity.RefreshToken">
+        <constructor>
+            <idArg column="token_id" javaType="String"/>
+            <arg column="user_id" javaType="String"/>
+            <arg column="token_hash" javaType="String"/>
+            <arg column="device_label" javaType="String"/>
+            <arg column="user_agent" javaType="String"/>
+            <arg column="ip_address" javaType="String"/>
+            <arg column="issued_at" javaType="java.time.Instant"/>
+            <arg column="expires_at" javaType="java.time.Instant"/>
+            <arg column="rotated_at" javaType="java.time.Instant"/>
+            <arg column="revoked_at" javaType="java.time.Instant"/>
+            <arg column="revoke_reason" javaType="String"/>
+        </constructor>
+    </resultMap>
+
+    <insert id="insert" parameterType="com.mumeom.backend.domain.account.entity.RefreshToken">
+        INSERT INTO refresh_tokens (token_id, user_id, token_hash, device_label, user_agent,
+                                     ip_address, issued_at, expires_at)
+        VALUES (#{tokenId}, #{userId}, #{tokenHash}, #{deviceLabel}, #{userAgent},
+                #{ipAddress}::inet, #{issuedAt}, #{expiresAt})
+    </insert>
+
+    <select id="findActiveByHash" resultMap="refreshTokenResultMap">
+        SELECT token_id, user_id, token_hash, device_label, user_agent, ip_address::varchar AS ip_address,
+               issued_at, expires_at, rotated_at, revoked_at, revoke_reason
+        FROM refresh_tokens
+        WHERE token_hash = #{tokenHash} AND revoked_at IS NULL AND expires_at > now()
+    </select>
+
+    <update id="revoke">
+        UPDATE refresh_tokens
+        SET revoked_at = now(), revoke_reason = #{reason}
+        WHERE token_id = #{tokenId}
+    </update>
+
+    <update id="revokeAllForUser">
+        UPDATE refresh_tokens
+        SET revoked_at = now(), revoke_reason = #{reason}
+        WHERE user_id = #{userId} AND revoked_at IS NULL
+    </update>
+
+</mapper>
