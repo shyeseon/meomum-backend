@@ -16,7 +16,7 @@
             <arg column="score_details_json" javaType="String"/>
             <arg column="survey_version" javaType="String"/>
             <arg column="scoring_version" javaType="String"/>
-            <arg column="is_current" javaType="boolean"/>
+            <arg column="is_current" javaType="_boolean"/>
             <arg column="calculated_at" javaType="java.time.Instant"/>
         </constructor>
     </resultMap>

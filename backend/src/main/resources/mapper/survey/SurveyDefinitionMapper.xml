@@ -21,9 +21,10 @@
             <arg column="question_code" javaType="String"/>
             <arg column="dimension_code" javaType="String"/>
             <arg column="question_text" javaType="String"/>
-            <arg column="scale_min" javaType="short"/>
-            <arg column="scale_max" javaType="short"/>
-            <arg column="display_order" javaType="int"/>
+            <arg column="scale_min" javaType="_short"/>
+            <arg column="scale_max" javaType="_short"/>
+            <arg column="options_json" javaType="String"/>
+            <arg column="display_order" javaType="_int"/>
         </constructor>
     </resultMap>
 
@@ -31,14 +32,16 @@
         SELECT survey_id, survey_kind, survey_phase, version, scoring_version, scoring_config::text AS scoring_config, status
         FROM survey_definitions
         WHERE survey_kind = #{surveyKind}
-          AND (survey_phase = #{surveyPhase} OR (#{surveyPhase} IS NULL AND survey_phase IS NULL))
+          AND (survey_phase = #{surveyPhase,jdbcType=VARCHAR}
+               OR (#{surveyPhase,jdbcType=VARCHAR} IS NULL AND survey_phase IS NULL))
           AND status = 'ACTIVE'
         ORDER BY effective_from DESC
         LIMIT 1
     </select>
 
     <select id="findQuestions" resultMap="questionResultMap">
-        SELECT question_id, survey_id, question_code, dimension_code, question_text, scale_min, scale_max, display_order
+        SELECT question_id, survey_id, question_code, dimension_code, question_text, scale_min, scale_max,
+               options_json::text AS options_json, display_order
         FROM survey_questions
         WHERE survey_id = #{surveyId} AND is_active
         ORDER BY display_order
