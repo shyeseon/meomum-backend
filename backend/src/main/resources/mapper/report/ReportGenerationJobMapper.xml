@@ -9,7 +9,7 @@
             <arg column="user_id" javaType="String"/>
             <arg column="status" javaType="String"/>
             <arg column="input_hash" javaType="String"/>
-            <arg column="attempt_count" javaType="int"/>
+            <arg column="attempt_count" javaType="_int"/>
             <arg column="requested_at" javaType="java.time.Instant"/>
         </constructor>
     </resultMap>

@@ -11,6 +11,10 @@
             <arg column="computed_json" javaType="String"/>
             <arg column="report_json" javaType="String"/>
             <arg column="summary_text" javaType="String"/>
+            <arg column="story_text" javaType="String"/>
+            <arg column="recommended_activity" javaType="String"/>
+            <arg column="prompt_version" javaType="String"/>
+            <arg column="model_name" javaType="String"/>
             <arg column="created_at" javaType="java.time.Instant"/>
         </constructor>
     </resultMap>
@@ -20,7 +24,7 @@
             <idArg column="detail_id" javaType="String"/>
             <arg column="report_id" javaType="String"/>
             <arg column="itinerary_item_id" javaType="String"/>
-            <arg column="display_order" javaType="int"/>
+            <arg column="display_order" javaType="_int"/>
             <arg column="body_relaxation_before" javaType="Short"/>
             <arg column="body_relaxation_after" javaType="Short"/>
             <arg column="mental_calm_before" javaType="Short"/>
@@ -36,9 +40,9 @@
 
     <insert id="insert" parameterType="com.mumeom.backend.domain.report.entity.TripReport">
         INSERT INTO trip_reports (report_id, trip_id, user_id, job_id, computed_json, report_json,
-            summary_text, created_at)
+            summary_text, story_text, recommended_activity, prompt_version, model_name, created_at)
         VALUES (#{reportId}, #{tripId}, #{userId}, #{jobId}, #{computedJson}::jsonb, #{reportJson}::jsonb,
-            #{summaryText}, #{createdAt})
+            #{summaryText}, #{storyText}, #{recommendedActivity}, #{promptVersion}, #{modelName}, #{createdAt})
     </insert>
 
     <insert id="insertDetail" parameterType="com.mumeom.backend.domain.report.entity.ReportDetail">
@@ -54,7 +58,8 @@
 
     <select id="findByTrip" resultMap="reportResultMap">
         SELECT report_id, trip_id, user_id, job_id, computed_json::text AS computed_json,
-               report_json::text AS report_json, summary_text, created_at
+               report_json::text AS report_json, summary_text, story_text, recommended_activity,
+               prompt_version, model_name, created_at
         FROM trip_reports WHERE trip_id = #{tripId}
     </select>
 
