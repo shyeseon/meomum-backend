@@ -20,7 +20,7 @@
     <select id="findDueJobs" resultMap="resultMap">
         SELECT deletion_job_id, user_id, email_hash, status, scheduled_at
         FROM account_deletion_jobs
-        WHERE status <> 'COMPLETED' AND scheduled_at &lt;= now()
+        WHERE status != 'COMPLETED' AND scheduled_at &lt;= now()
         ORDER BY scheduled_at
         LIMIT #{limit}
     </select>

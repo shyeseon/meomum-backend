@@ -7,10 +7,10 @@
             <idArg column="daily_id" javaType="String"/>
             <arg column="user_id" javaType="String"/>
             <arg column="record_date" javaType="java.time.LocalDate"/>
-            <arg column="score_body_relaxation" javaType="short"/>
-            <arg column="score_mental_calm" javaType="short"/>
-            <arg column="score_vitality" javaType="short"/>
-            <arg column="score_recovery_sense" javaType="short"/>
+            <arg column="score_body_relaxation" javaType="_short"/>
+            <arg column="score_mental_calm" javaType="_short"/>
+            <arg column="score_vitality" javaType="_short"/>
+            <arg column="score_recovery_sense" javaType="_short"/>
             <arg column="main_emotion" javaType="String"/>
             <arg column="memo" javaType="String"/>
             <arg column="survey_version" javaType="String"/>
