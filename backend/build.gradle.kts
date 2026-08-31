@@ -38,7 +38,11 @@ dependencies {
     runtimeOnly("io.jsonwebtoken:jjwt-jackson:0.12.6")
 
     // --- Persistence: MyBatis 단일 사용 (JPA 혼용 금지) ---
-    implementation("org.mybatis.spring.boot:mybatis-spring-boot-starter:3.0.4")
+    implementation("org.mybatis.spring.boot:mybatis-spring-boot-starter:4.0.0")
+    // flyway-core/flyway-database-postgresql은 Flyway 엔진 자체일 뿐이라, Spring Boot가 이 둘을 감지해서
+    // application.yml의 spring.flyway.* 설정을 읽어 자동 실행해주는 연결부(FlywayAutoConfiguration)는
+    // Boot 4.x부터 별도 모듈로 분리되어 있어 따로 추가해야 한다. 이게 빠져 있으면 마이그레이션이 조용히 스킵된다.
+    implementation("org.springframework.boot:spring-boot-flyway")
     implementation("org.flywaydb:flyway-core")
     implementation("org.flywaydb:flyway-database-postgresql")
     runtimeOnly("org.postgresql:postgresql")
@@ -60,7 +64,7 @@ dependencies {
     // --- Test ---
     testImplementation("org.springframework.boot:spring-boot-starter-test")
     testImplementation("org.springframework.security:spring-security-test")
-    testImplementation("org.mybatis.spring.boot:mybatis-spring-boot-starter-test:3.0.4")
+    testImplementation("org.mybatis.spring.boot:mybatis-spring-boot-starter-test:4.0.0")
     testImplementation(platform("org.testcontainers:testcontainers-bom:1.20.4"))
     testImplementation("org.testcontainers:junit-jupiter")
     testImplementation("org.testcontainers:postgresql")
