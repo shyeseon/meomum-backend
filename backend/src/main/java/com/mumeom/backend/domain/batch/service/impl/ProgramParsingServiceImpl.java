@@ -30,6 +30,8 @@ public class ProgramParsingServiceImpl implements ProgramParsingService {
     private static final Pattern PRICE_PATTERN = Pattern.compile("[\\d,]+\\s*원");
     private static final Pattern WEEKDAY_PATTERN = Pattern.compile("[월화수목금토일]요?일?");
     private static final Pattern PARENS_WITH_COMMA = Pattern.compile("\\(([^()]*,[^()]*)\\)");
+    private static final Pattern RESERVATION_PATTERN =
+            Pattern.compile("예약\\s*필수|사전\\s*예약|예약제|100\\s*%\\s*(사전\\s*)?예약");
 
     @Override
     public List<ParsedCandidate> parse(String expGuideRaw) {
@@ -101,5 +103,18 @@ public class ProgramParsingServiceImpl implements ProgramParsingService {
         } catch (NoSuchAlgorithmException e) {
             throw new IllegalStateException(e);
         }
+    }
+
+    @Override
+    public boolean needsReservation(String restDate, String overview) {
+        return containsReservationKeyword(restDate) || containsReservationKeyword(overview);
+    }
+
+    private boolean containsReservationKeyword(String text) {
+        if (text == null || text.isBlank()) {
+            return false;
+        }
+        String plainText = Jsoup.parse(text).text();
+        return RESERVATION_PATTERN.matcher(plainText).find();
     }
 }
