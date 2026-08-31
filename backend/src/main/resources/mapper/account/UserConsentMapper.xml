@@ -9,8 +9,8 @@
             <arg column="consent_type" javaType="String"/>
             <arg column="policy_version" javaType="String"/>
             <arg column="policy_hash" javaType="String"/>
-            <arg column="is_required" javaType="boolean"/>
-            <arg column="is_agreed" javaType="boolean"/>
+            <arg column="is_required" javaType="_boolean"/>
+            <arg column="is_agreed" javaType="_boolean"/>
             <arg column="collection_channel" javaType="String"/>
             <arg column="agreed_at" javaType="java.time.Instant"/>
             <arg column="withdrawn_at" javaType="java.time.Instant"/>

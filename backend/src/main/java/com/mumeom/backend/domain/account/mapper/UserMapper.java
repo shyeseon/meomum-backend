@@ -15,6 +15,8 @@ public interface UserMapper {
 
     Optional<User> findByEmailActive(@Param("email") String email);
 
+    Optional<User> findByOAuth(@Param("provider") String provider, @Param("oauthId") String oauthId);
+
     boolean existsByEmail(@Param("email") String email);
 
     void updateProfile(@Param("userId") String userId,

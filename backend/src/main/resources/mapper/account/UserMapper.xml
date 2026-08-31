@@ -12,36 +12,46 @@
             <arg column="profile_image_object_key" javaType="String"/>
             <arg column="bio" javaType="String"/>
             <arg column="home_region_cd" javaType="String"/>
-            <arg column="push_enabled" javaType="boolean"/>
+            <arg column="push_enabled" javaType="_boolean"/>
             <arg column="email_verified_at" javaType="java.time.Instant"/>
             <arg column="last_login_at" javaType="java.time.Instant"/>
             <arg column="created_at" javaType="java.time.Instant"/>
             <arg column="updated_at" javaType="java.time.Instant"/>
             <arg column="deleted_at" javaType="java.time.Instant"/>
+            <arg column="oauth_provider" javaType="String"/>
+            <arg column="oauth_id" javaType="String"/>
         </constructor>
     </resultMap>
 
+    <sql id="selectColumns">
+        user_id, email, nickname, password_hash, password_algo, profile_image_object_key,
+        bio, home_region_cd, push_enabled, email_verified_at, last_login_at,
+        created_at, updated_at, deleted_at, oauth_provider, oauth_id
+    </sql>
+
     <insert id="insert" parameterType="com.mumeom.backend.domain.account.entity.User">
         INSERT INTO users (user_id, email, nickname, password_hash, password_algo,
-                            push_enabled, created_at)
+                            push_enabled, created_at, oauth_provider, oauth_id)
         VALUES (#{userId}, #{email}, #{nickname}, #{passwordHash}, #{passwordAlgo},
-                #{pushEnabled}, #{createdAt})
+                #{pushEnabled}, #{createdAt}, #{oauthProvider}, #{oauthId})
     </insert>
 
     <select id="findByIdActive" resultMap="userResultMap">
-        SELECT user_id, email, nickname, password_hash, password_algo, profile_image_object_key,
-               bio, home_region_cd, push_enabled, email_verified_at, last_login_at,
-               created_at, updated_at, deleted_at
+        SELECT <include refid="selectColumns"/>
         FROM users
         WHERE user_id = #{userId} AND deleted_at IS NULL
     </select>
 
     <select id="findByEmailActive" resultMap="userResultMap">
-        SELECT user_id, email, nickname, password_hash, password_algo, profile_image_object_key,
-               bio, home_region_cd, push_enabled, email_verified_at, last_login_at,
-               created_at, updated_at, deleted_at
+        SELECT <include refid="selectColumns"/>
         FROM users
         WHERE lower(email) = lower(#{email}) AND deleted_at IS NULL
+    </select>
+
+    <select id="findByOAuth" resultMap="userResultMap">
+        SELECT <include refid="selectColumns"/>
+        FROM users
+        WHERE oauth_provider = #{provider} AND oauth_id = #{oauthId} AND deleted_at IS NULL
     </select>
 
     <select id="existsByEmail" resultType="boolean">

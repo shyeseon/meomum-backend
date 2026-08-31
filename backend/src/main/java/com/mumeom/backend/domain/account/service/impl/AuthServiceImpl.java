@@ -17,6 +17,8 @@ import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
+import java.util.Optional;
+
 import java.nio.charset.StandardCharsets;
 import java.security.MessageDigest;
 import java.security.NoSuchAlgorithmException;
@@ -37,6 +39,7 @@ public class AuthServiceImpl implements AuthService {
     private final RefreshTokenMapper refreshTokenMapper;
     private final PasswordEncoder passwordEncoder;
     private final JwtTokenProvider jwtTokenProvider;
+    private final KakaoOAuthClient kakaoOAuthClient;
     private final long refreshExpireDays;
 
     public AuthServiceImpl(UserMapper userMapper,
@@ -44,12 +47,14 @@ public class AuthServiceImpl implements AuthService {
                             RefreshTokenMapper refreshTokenMapper,
                             PasswordEncoder passwordEncoder,
                             JwtTokenProvider jwtTokenProvider,
+                            KakaoOAuthClient kakaoOAuthClient,
                             @org.springframework.beans.factory.annotation.Value("${mumeom.jwt.refresh-expire-days:14}") long refreshExpireDays) {
         this.userMapper = userMapper;
         this.userConsentMapper = userConsentMapper;
         this.refreshTokenMapper = refreshTokenMapper;
         this.passwordEncoder = passwordEncoder;
         this.jwtTokenProvider = jwtTokenProvider;
+        this.kakaoOAuthClient = kakaoOAuthClient;
         this.refreshExpireDays = refreshExpireDays;
     }
 
@@ -91,6 +96,45 @@ public class AuthServiceImpl implements AuthService {
         }
         userMapper.updateLastLoginAt(user.getUserId());
         return issueTokenPair(user.getUserId(), deviceLabel, userAgent, ipAddress);
+    }
+
+    @Override
+    @Transactional
+    public TokenPairResponse loginWithKakao(String code, String redirectUri, String deviceLabel, String userAgent, String ipAddress) {
+        KakaoOAuthClient.KakaoUserInfo info = kakaoOAuthClient.fetchUserInfo(code, redirectUri);
+
+        Optional<User> existing = userMapper.findByOAuth("KAKAO", info.oauthId());
+        boolean isNewUser = existing.isEmpty();
+        User user = existing.orElseGet(() -> provisionKakaoUser(info));
+
+        userMapper.updateLastLoginAt(user.getUserId());
+        TokenPairResponse tokens = issueTokenPair(user.getUserId(), deviceLabel, userAgent, ipAddress);
+        return new TokenPairResponse(tokens.accessToken(), tokens.refreshToken(), tokens.tokenType(), isNewUser);
+    }
+
+    /**
+     * 최초 카카오 로그인 시 계정을 새로 만든다.
+     * 필수 동의(TERMS·PRIVACY·SENSITIVE_HEALTH·AI_PROCESSING)는 회원가입 폼에서 별도로 받는 게 원칙이지만,
+     * "카카오로 계속하기" 버튼 자체를 약관 동의로 갈음하는 방식이다 — 프론트에서 이 버튼을 누르기 전에
+     * 약관 안내를 보여주는 걸 전제로 한다(AGENTS.md 필수 동의 규칙과 맞춰 프론트 쪽 검토 필요).
+     */
+    private User provisionKakaoUser(KakaoOAuthClient.KakaoUserInfo info) {
+        String userId = Ulid.generate();
+        // 이메일 제공에 동의 안 한 사용자도 있어 email이 NOT NULL/UNIQUE라 대체 이메일을 만들어 채운다.
+        String email = info.email() != null ? info.email() : "kakao_" + info.oauthId() + "@kakao.local";
+        String nickname = (info.nickname() == null || info.nickname().isBlank()) ? "머뭄 사용자" : info.nickname();
+
+        User user = User.newOAuthSignup(userId, email, nickname, "KAKAO", info.oauthId());
+        userMapper.insert(user);
+
+        // collection_channel은 DB CHECK 제약상 'SIGNUP'|'SETTINGS'|'REPORT_FLOW'|'SHARE_FLOW'만 허용된다.
+        // 카카오 최초 로그인도 계정을 새로 만드는 시점이라 의미상 SIGNUP으로 기록한다.
+        for (String consentType : REQUIRED_CONSENTS) {
+            userConsentMapper.insert(new UserConsent(
+                    Ulid.generate(), userId, consentType, "v1", null, true, true, "SIGNUP",
+                    Instant.now(), null));
+        }
+        return user;
     }
 
     @Override

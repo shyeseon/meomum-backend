@@ -1,6 +1,7 @@
 package com.mumeom.backend.domain.account.controller;
 
 import com.mumeom.backend.common.response.ApiResponse;
+import com.mumeom.backend.domain.account.dto.KakaoLoginRequest;
 import com.mumeom.backend.domain.account.dto.LoginRequest;
 import com.mumeom.backend.domain.account.dto.RefreshRequest;
 import com.mumeom.backend.domain.account.dto.SignupRequest;
@@ -32,6 +33,17 @@ public class AuthController {
     public ApiResponse<TokenPairResponse> login(@RequestBody @Valid LoginRequest request, HttpServletRequest httpRequest) {
         TokenPairResponse tokens = authService.login(
                 request.email(), request.password(),
+                httpRequest.getHeader("X-Device-Label"),
+                httpRequest.getHeader("User-Agent"),
+                httpRequest.getRemoteAddr());
+        return ApiResponse.ok(tokens);
+    }
+
+    @PostMapping("/kakao")
+    public ApiResponse<TokenPairResponse> loginWithKakao(@RequestBody @Valid KakaoLoginRequest request,
+                                                           HttpServletRequest httpRequest) {
+        TokenPairResponse tokens = authService.loginWithKakao(
+                request.code(), request.redirectUri(),
                 httpRequest.getHeader("X-Device-Label"),
                 httpRequest.getHeader("User-Agent"),
                 httpRequest.getRemoteAddr());
