@@ -25,15 +25,15 @@
             <arg column="parking" javaType="String"/>
             <arg column="exp_guide_raw" javaType="String"/>
             <arg column="api_mdfcn_at" javaType="java.time.Instant"/>
-            <arg column="is_shown" javaType="boolean"/>
+            <arg column="is_shown" javaType="_boolean"/>
             <arg column="last_seen_at" javaType="java.time.Instant"/>
             <arg column="wellness_type" javaType="String"/>
-            <arg column="is_type_confirmed" javaType="boolean"/>
-            <arg column="is_gov_certified" javaType="boolean"/>
+            <arg column="is_type_confirmed" javaType="_boolean"/>
+            <arg column="is_gov_certified" javaType="_boolean"/>
             <arg column="certified_year" javaType="Integer"/>
-            <arg column="is_curated" javaType="boolean"/>
+            <arg column="is_curated" javaType="_boolean"/>
             <arg column="tags" javaType="String"/>
-            <arg column="is_active" javaType="boolean"/>
+            <arg column="is_active" javaType="_boolean"/>
             <arg column="created_at" javaType="java.time.Instant"/>
             <arg column="updated_at" javaType="java.time.Instant"/>
         </constructor>
@@ -97,6 +97,31 @@
         ORDER BY facility_name
         LIMIT #{limit} OFFSET #{offset}
     </select>
+
+    <select id="findAllActiveWithExpGuide" resultMap="resultMap">
+        SELECT <include refid="selectColumns"/> FROM facilities
+        WHERE is_active AND exp_guide_raw IS NOT NULL AND exp_guide_raw &lt;&gt; ''
+        ORDER BY facility_id
+    </select>
+
+    <!-- LIST 단계에서 만들어지고 아직 상세(overview/exp_guide_raw)가 안 채워진 시설. -->
+    <select id="findAllActiveNeedingDetail" resultMap="resultMap">
+        SELECT <include refid="selectColumns"/> FROM facilities
+        WHERE is_active AND (overview IS NULL OR overview = '' OR exp_guide_raw IS NULL)
+        ORDER BY facility_id
+    </select>
+
+    <select id="findAllActiveUnclassified" resultMap="resultMap">
+        SELECT <include refid="selectColumns"/> FROM facilities
+        WHERE is_active AND NOT is_type_confirmed
+        ORDER BY facility_id
+    </select>
+
+    <!-- 큐레이션 컬럼을 다루는 유일한 두 번째 경로. upsertFromApi와 달리 이 컬럼만 명시적으로 SET한다. -->
+    <update id="confirmWellnessType">
+        UPDATE facilities SET wellness_type = #{wellnessType}, is_type_confirmed = true, updated_at = now()
+        WHERE facility_id = #{facilityId}
+    </update>
 
     <update id="deactivateNotSeenSince">
         UPDATE facilities SET is_active = false, updated_at = now()

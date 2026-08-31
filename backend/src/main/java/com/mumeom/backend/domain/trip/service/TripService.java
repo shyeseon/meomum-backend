@@ -15,6 +15,9 @@ public interface TripService {
     /** 자동 생성 — 시설 상세에서 "이 프로그램으로 일정 짜주기". 템플릿 기반으로 코스가 채워진다. */
     Trip createFromProgram(String userId, String programId);
 
+    /** 자동 생성 — 등록된 프로그램이 없는 시설도 그 시설 자체를 방문 일정으로 담을 수 있다. */
+    Trip createFromFacility(String userId, String facilityId);
+
     Trip getTrip(String userId, String tripId);
 
     List<Trip> getMyTrips(String userId, String status);
@@ -27,4 +30,7 @@ public interface TripService {
 
     /** DRAFT -> PLANNED -> ONGOING -> COMPLETED, 어느 단계에서든 -> CANCELLED. REPORTED는 존재하지 않는 상태다. */
     void transitionStatus(String userId, String tripId, String nextStatus);
+
+    /** 일정을 완전히 삭제한다. 하위 일정 항목/기록/리포트/셋로그는 FK CASCADE로 함께 삭제된다. */
+    void deleteTrip(String userId, String tripId);
 }

@@ -2,6 +2,7 @@ package com.mumeom.backend.domain.catalog.controller;
 
 import com.mumeom.backend.common.response.ApiResponse;
 import com.mumeom.backend.domain.catalog.dto.FacilityResponse;
+import com.mumeom.backend.domain.catalog.dto.NearbyPlaceResponse;
 import com.mumeom.backend.domain.catalog.service.FacilityService;
 import org.springframework.web.bind.annotation.*;
 
@@ -30,5 +31,13 @@ public class FacilityController {
     @GetMapping("/{facilityId}")
     public ApiResponse<FacilityResponse> getDetail(@PathVariable String facilityId) {
         return ApiResponse.ok(FacilityResponse.from(facilityService.getById(facilityId)));
+    }
+
+    /** category: RESTAURANT(맛집) | TOUR_SPOT(관광지) | STAY(숙소). 이 시설 좌표 기준 반경(m) 내 TourAPI 결과를 거리순으로 준다. */
+    @GetMapping("/{facilityId}/nearby")
+    public ApiResponse<List<NearbyPlaceResponse>> getNearby(@PathVariable String facilityId,
+                                                              @RequestParam String category,
+                                                              @RequestParam(defaultValue = "1000") int radius) {
+        return ApiResponse.ok(facilityService.getNearby(facilityId, category, radius));
     }
 }

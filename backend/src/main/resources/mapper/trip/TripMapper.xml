@@ -53,4 +53,8 @@
         WHERE trip_id = #{tripId}
     </update>
 
+    <delete id="delete">
+        DELETE FROM trips WHERE trip_id = #{tripId} AND user_id = #{userId}
+    </delete>
+
 </mapper>

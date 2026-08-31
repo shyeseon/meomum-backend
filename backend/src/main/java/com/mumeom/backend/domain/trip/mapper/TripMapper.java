@@ -20,4 +20,8 @@ public interface TripMapper {
 
     void updateDates(@Param("tripId") String tripId, @Param("startDate") java.time.LocalDate startDate,
                       @Param("endDate") java.time.LocalDate endDate);
+
+    /** 소유자 검증까지 조건에 넣어 한 번에 지운다. FK가 전부 ON DELETE CASCADE라 하위 데이터(일정 항목,
+     * 기록, 리포트, 셋로그 등)도 함께 삭제된다. */
+    int delete(@Param("tripId") String tripId, @Param("userId") String userId);
 }

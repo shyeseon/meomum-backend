@@ -36,6 +36,14 @@ public class TripController {
         return ApiResponse.ok(TripResponse.from(tripService.createFromProgram(principal.userId(), programId)));
     }
 
+    /** 등록된 프로그램이 없는 시설도 그 시설 자체를 일정에 담을 수 있게 한다. */
+    @PostMapping("/from-facility/{facilityId}")
+    @ResponseStatus(HttpStatus.CREATED)
+    public ApiResponse<TripResponse> createFromFacility(@AuthenticationPrincipal UserPrincipal principal,
+                                                         @PathVariable String facilityId) {
+        return ApiResponse.ok(TripResponse.from(tripService.createFromFacility(principal.userId(), facilityId)));
+    }
+
     @GetMapping
     public ApiResponse<List<TripResponse>> getMyTrips(@AuthenticationPrincipal UserPrincipal principal,
                                                        @RequestParam(required = false) String status) {
@@ -78,6 +86,13 @@ public class TripController {
                                            @PathVariable String tripId,
                                            @RequestBody Map<String, String> body) {
         tripService.transitionStatus(principal.userId(), tripId, body.get("status"));
+        return ApiResponse.ok();
+    }
+
+    @DeleteMapping("/{tripId}")
+    public ApiResponse<Void> deleteTrip(@AuthenticationPrincipal UserPrincipal principal,
+                                         @PathVariable String tripId) {
+        tripService.deleteTrip(principal.userId(), tripId);
         return ApiResponse.ok();
     }
 }

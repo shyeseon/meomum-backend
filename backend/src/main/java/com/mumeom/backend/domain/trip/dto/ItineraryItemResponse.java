@@ -11,12 +11,14 @@ public record ItineraryItemResponse(
         LocalTime startTime,
         LocalTime endTime,
         String titleSnapshot,
+        String addressSnapshot,
         String facilityNameSnapshot,
-        String programId
+        String programId,
+        String facilityId
 ) {
     public static ItineraryItemResponse from(TripItineraryItem item) {
         return new ItineraryItemResponse(item.getItineraryItemId(), item.getItemType(), item.getDayNo(),
-                item.getStartTime(), item.getEndTime(), item.getTitleSnapshot(),
-                item.getFacilityNameSnapshot(), item.getProgramId());
+                item.getStartTime(), item.getEndTime(), item.getTitleSnapshot(), item.getAddressSnapshot(),
+                item.getFacilityNameSnapshot(), item.getProgramId(), item.getFacilityId());
     }
 }

@@ -13,14 +13,14 @@
             <arg column="display_category" javaType="String"/>
             <arg column="duration_type" javaType="String"/>
             <arg column="duration_min" javaType="Integer"/>
-            <arg column="needs_reservation" javaType="boolean"/>
+            <arg column="needs_reservation" javaType="_boolean"/>
             <arg column="description" javaType="String"/>
             <arg column="thumbnail_url" javaType="String"/>
             <arg column="price_text" javaType="String"/>
             <arg column="difficulty" javaType="String"/>
             <arg column="source_kind" javaType="String"/>
             <arg column="parse_confidence" javaType="java.math.BigDecimal"/>
-            <arg column="is_active" javaType="boolean"/>
+            <arg column="is_active" javaType="_boolean"/>
             <arg column="created_at" javaType="java.time.Instant"/>
         </constructor>
     </resultMap>
@@ -57,15 +57,59 @@
         SELECT <include refid="selectColumns"/> FROM programs WHERE program_id = #{programId}
     </select>
 
+    <select id="findBySourceKey" resultMap="resultMap">
+        SELECT <include refid="selectColumns"/> FROM programs WHERE source_key = #{sourceKey}
+    </select>
+
+    <!-- 검수(VERIFIED) 여부와 무관하게 활성 상태(is_active)면 노출한다 — PARSED(자동 파싱)도 그대로 보여준다. -->
     <select id="findSelectableByFacility" resultMap="resultMap">
         SELECT <include refid="selectColumns"/> FROM programs
-        WHERE facility_id = #{facilityId} AND is_active AND source_kind IN ('VERIFIED','MANUAL')
+        WHERE facility_id = #{facilityId} AND is_active
         ORDER BY created_at
     </select>
 
+    <!-- PARSED만 대상. 검수완료(VERIFIED)·수동등록(MANUAL)은 배치가 비활성화하지 않는다. -->
     <update id="deactivateNotSeenSince">
         UPDATE programs SET is_active = false, updated_at = now()
-        WHERE facility_id = #{facilityId} AND (last_seen_at IS NULL OR last_seen_at &lt; #{cutoff})
+        WHERE facility_id = #{facilityId} AND source_kind = 'PARSED'
+          AND (last_seen_at IS NULL OR last_seen_at &lt; #{cutoff})
     </update>
+
+    <resultMap id="nearbyResultMap" type="com.mumeom.backend.domain.catalog.dto.NearbyProgramResponse">
+        <constructor>
+            <arg column="program_id" javaType="String"/>
+            <arg column="facility_id" javaType="String"/>
+            <arg column="facility_name" javaType="String"/>
+            <arg column="base_addr" javaType="String"/>
+            <arg column="program_name" javaType="String"/>
+            <arg column="duration_type" javaType="String"/>
+            <arg column="duration_min" javaType="Integer"/>
+            <arg column="needs_reservation" javaType="_boolean"/>
+            <arg column="price_text" javaType="String"/>
+            <arg column="difficulty" javaType="String"/>
+            <arg column="distance_m" javaType="_int"/>
+        </constructor>
+    </resultMap>
+
+    <!-- originFacilityId는 이미 담은 프로그램의 시설이라 추천 대상에서 제외한다. VERIFIED·MANUAL만 담을 수 있다. -->
+    <select id="findNearby" resultMap="nearbyResultMap">
+        SELECT p.program_id, p.facility_id, f.facility_name, f.base_addr, p.program_name,
+               p.duration_type, p.duration_min, p.needs_reservation, p.price_text, p.difficulty,
+               ST_Distance(
+                   ST_SetSRID(ST_MakePoint(f.map_x::float8, f.map_y::float8), 4326)::geography,
+                   ST_SetSRID(ST_MakePoint(#{mapX}::float8, #{mapY}::float8), 4326)::geography
+               )::int AS distance_m
+        FROM programs p
+        JOIN facilities f ON f.facility_id = p.facility_id
+        WHERE p.is_active AND p.source_kind IN ('VERIFIED', 'MANUAL')
+          AND p.facility_id != #{originFacilityId}
+          AND f.map_x IS NOT NULL AND f.map_y IS NOT NULL
+          AND ST_DWithin(
+                  ST_SetSRID(ST_MakePoint(f.map_x::float8, f.map_y::float8), 4326)::geography,
+                  ST_SetSRID(ST_MakePoint(#{mapX}::float8, #{mapY}::float8), 4326)::geography,
+                  #{radiusMeters}
+              )
+        ORDER BY distance_m
+    </select>
 
 </mapper>
