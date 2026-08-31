@@ -16,6 +16,9 @@ public interface SharedRecordMapper {
     List<SharedRecord> findPublicFeed(@Param("wellnessType") String wellnessType,
                                        @Param("limit") int limit, @Param("offset") int offset);
 
+    /** 최근 7일 내 공개(PUBLIC·PASSED) 공유 중 4축 변화량 중 최댓값이 가장 큰 1건. */
+    Optional<SharedRecord> findWeeklyBest();
+
     void updateStatus(@Param("shareId") String shareId, @Param("status") String status);
 
     /** SHARE 동의 철회 시 일괄 전환. 재동의해도 자동 복구하지 않는다. */

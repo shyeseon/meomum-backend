@@ -5,6 +5,7 @@ import com.mumeom.backend.common.security.UserPrincipal;
 import com.mumeom.backend.domain.feed.dto.FeedItemResponse;
 import com.mumeom.backend.domain.feed.dto.ReportShareRequest;
 import com.mumeom.backend.domain.feed.dto.ShareTripRequest;
+import com.mumeom.backend.domain.feed.dto.WeeklyBestResponse;
 import com.mumeom.backend.domain.feed.service.FeedService;
 import jakarta.validation.Valid;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
@@ -29,6 +30,12 @@ public class FeedController {
         List<FeedItemResponse> response = feedService.getPublicFeed(wellnessType, page, size)
                 .stream().map(FeedItemResponse::from).toList();
         return ApiResponse.ok(response);
+    }
+
+    /** 데이터가 없으면 data=null을 반환한다(카드 자체를 숨기는 판단은 프론트가 한다). */
+    @GetMapping("/weekly-best")
+    public ApiResponse<WeeklyBestResponse> getWeeklyBest() {
+        return ApiResponse.ok(feedService.getWeeklyBest().map(WeeklyBestResponse::from).orElse(null));
     }
 
     @PostMapping("/trips/{tripId}/share")

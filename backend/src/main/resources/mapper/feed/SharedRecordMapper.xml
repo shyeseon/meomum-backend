@@ -44,6 +44,25 @@
         LIMIT #{limit} OFFSET #{offset}
     </select>
 
+    <!-- 개인정보는 SELECT 대상에 포함하지 않는다. GREATEST로 4축 중 최댓값을 비교해 가장 큰 회복을 고른다. -->
+    <select id="findWeeklyBest" resultMap="resultMap">
+        SELECT sr.share_id, NULL AS user_id, sr.trip_id, sr.facility_id, sr.wellness_type_snapshot,
+               sr.delta_body_relaxation, sr.delta_mental_calm, sr.delta_vitality, sr.delta_recovery_sense,
+               sr.review_text, sr.visited_ym, sr.status, sr.pii_check_status, sr.created_at
+        FROM shared_records sr
+        JOIN user_consents uc ON uc.user_id = sr.user_id
+            AND uc.consent_type = 'SHARE' AND uc.is_agreed AND uc.withdrawn_at IS NULL
+        WHERE sr.status = 'PUBLIC' AND sr.pii_check_status = 'PASSED'
+            AND sr.created_at >= now() - interval '7 days'
+        ORDER BY GREATEST(
+            COALESCE(sr.delta_body_relaxation, -32768),
+            COALESCE(sr.delta_mental_calm, -32768),
+            COALESCE(sr.delta_vitality, -32768),
+            COALESCE(sr.delta_recovery_sense, -32768)
+        ) DESC
+        LIMIT 1
+    </select>
+
     <update id="updateStatus">
         UPDATE shared_records SET status = #{status}, updated_at = now() WHERE share_id = #{shareId}
     </update>
