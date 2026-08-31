@@ -49,6 +49,10 @@ dependencies {
     // --- 배치 파싱(TourAPI expguide HTML) ---
     implementation("org.jsoup:jsoup:1.18.3")
 
+    // --- 오브젝트 스토리지(S3): 일정 후기 사진 업로드용 presigned URL 발급 ---
+    implementation(platform("software.amazon.awssdk:bom:2.29.52"))
+    implementation("software.amazon.awssdk:s3")
+
     // --- 공통 ---
     compileOnly("org.projectlombok:lombok")
     annotationProcessor("org.projectlombok:lombok")

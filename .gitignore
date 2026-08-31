@@ -15,6 +15,7 @@ backend/build/
 backend/src/main/resources/application-local.yml
 backend/.env
 .env
+backend/setting.env
 
 ## 로그
 *.log

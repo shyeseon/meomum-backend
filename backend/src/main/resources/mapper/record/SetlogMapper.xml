@@ -17,6 +17,7 @@
             <arg column="score_vitality" javaType="Short"/>
             <arg column="score_recovery_sense" javaType="Short"/>
             <arg column="photo_local_key" javaType="String"/>
+            <arg column="photo_object_key" javaType="String"/>
             <arg column="memo" javaType="String"/>
             <arg column="created_at" javaType="java.time.Instant"/>
         </constructor>
@@ -25,22 +26,41 @@
     <insert id="insert" parameterType="com.mumeom.backend.domain.record.entity.Setlog">
         INSERT INTO setlogs (setlog_id, user_id, trip_id, itinerary_item_id, log_date, title, location_name,
             main_emotion, score_body_relaxation, score_mental_calm, score_vitality, score_recovery_sense,
-            photo_local_key, memo, created_at)
+            photo_local_key, photo_object_key, memo, created_at)
         VALUES (#{setlogId}, #{userId}, #{tripId}, #{itineraryItemId}, #{logDate}, #{title}, #{locationName},
             #{mainEmotion}, #{scoreBodyRelaxation}, #{scoreMentalCalm}, #{scoreVitality}, #{scoreRecoverySense},
-            #{photoLocalKey}, #{memo}, #{createdAt})
+            #{photoLocalKey}, #{photoObjectKey}, #{memo}, #{createdAt})
     </insert>
 
     <select id="findByUser" resultMap="resultMap">
         SELECT setlog_id, user_id, trip_id, itinerary_item_id, log_date, title, location_name, main_emotion,
                score_body_relaxation, score_mental_calm, score_vitality, score_recovery_sense, photo_local_key,
-               memo, created_at
+               photo_object_key, memo, created_at
         FROM setlogs WHERE user_id = #{userId} ORDER BY log_date DESC, created_at DESC LIMIT #{limit}
     </select>
+
+    <select id="findByIdForUser" resultMap="resultMap">
+        SELECT setlog_id, user_id, trip_id, itinerary_item_id, log_date, title, location_name, main_emotion,
+               score_body_relaxation, score_mental_calm, score_vitality, score_recovery_sense, photo_local_key,
+               photo_object_key, memo, created_at
+        FROM setlogs WHERE setlog_id = #{setlogId} AND user_id = #{userId}
+    </select>
+
+    <update id="update" parameterType="com.mumeom.backend.domain.record.entity.Setlog">
+        UPDATE setlogs SET title = #{title}, location_name = #{locationName}, main_emotion = #{mainEmotion},
+            score_body_relaxation = #{scoreBodyRelaxation}, score_mental_calm = #{scoreMentalCalm},
+            score_vitality = #{scoreVitality}, score_recovery_sense = #{scoreRecoverySense},
+            photo_local_key = #{photoLocalKey}, photo_object_key = #{photoObjectKey}, memo = #{memo}
+        WHERE setlog_id = #{setlogId} AND user_id = #{userId}
+    </update>
 
     <insert id="insertEmotionTag">
         INSERT INTO setlog_emotions (setlog_id, tag_code) VALUES (#{setlogId}, #{tagCode})
         ON CONFLICT DO NOTHING
     </insert>
+
+    <delete id="deleteEmotionTags">
+        DELETE FROM setlog_emotions WHERE setlog_id = #{setlogId}
+    </delete>
 
 </mapper>
