@@ -17,4 +17,7 @@ public interface TripItineraryItemMapper {
     List<TripItineraryItem> findByTrip(@Param("tripId") String tripId);
 
     void delete(@Param("itineraryItemId") String itineraryItemId, @Param("userId") String userId);
+
+    /** 같은 Day 안에서 항목을 특정 시설 다음 자리로 끼워 넣을 때, 전체 표시 순서를 다시 매긴다. */
+    void updateDisplayOrder(@Param("itineraryItemId") String itineraryItemId, @Param("displayOrder") int displayOrder);
 }

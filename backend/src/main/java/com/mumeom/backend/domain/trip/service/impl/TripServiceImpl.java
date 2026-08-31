@@ -135,7 +135,39 @@ public class TripServiceImpl implements TripService {
                 addressSnapshot, facilityNameSnapshot, null, request.programId(), request.facilityId(),
                 mapX, mapY, request.memo(), Instant.now());
         itineraryItemMapper.insert(item);
+
+        // afterFacilityId가 있으면(특정 시설 카드에서 "이 시간에 추가하기"/"프로그램 추가"로 담은 경우)
+        // 그 시설의 같은 Day 마지막 항목 바로 다음 자리로 끼워 넣는다. 없으면 기존처럼 맨 뒤(생성 시각 순)에 붙는다.
+        if (request.afterFacilityId() != null) {
+            reorderAfterFacility(tripId, request.dayNo(), item.getItineraryItemId(), request.afterFacilityId());
+        }
         return item;
+    }
+
+    /** dayNo 안에서 newItemId를 afterFacilityId의 마지막 항목 바로 다음 자리로 옮기고, display_order를 다시 매긴다. */
+    private void reorderAfterFacility(String tripId, int dayNo, String newItemId, String afterFacilityId) {
+        List<TripItineraryItem> dayItems = itineraryItemMapper.findByTrip(tripId).stream()
+                .filter(it -> it.getDayNo() == dayNo)
+                .toList();
+
+        TripItineraryItem newItem = dayItems.stream()
+                .filter(it -> it.getItineraryItemId().equals(newItemId))
+                .findFirst().orElseThrow();
+        List<TripItineraryItem> others = dayItems.stream()
+                .filter(it -> !it.getItineraryItemId().equals(newItemId))
+                .toList();
+
+        int insertAt = others.size();
+        for (int i = 0; i < others.size(); i++) {
+            if (afterFacilityId.equals(others.get(i).getFacilityId())) insertAt = i + 1;
+        }
+
+        List<TripItineraryItem> reordered = new java.util.ArrayList<>(others);
+        reordered.add(insertAt, newItem);
+
+        for (int i = 0; i < reordered.size(); i++) {
+            itineraryItemMapper.updateDisplayOrder(reordered.get(i).getItineraryItemId(), i);
+        }
     }
 
     @Override

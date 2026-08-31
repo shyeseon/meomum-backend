@@ -47,11 +47,15 @@
     <select id="findByTrip" resultMap="resultMap">
         SELECT <include refid="selectColumns"/> FROM trip_itinerary_items
         WHERE trip_id = #{tripId}
-        ORDER BY day_no, start_time, display_order
+        ORDER BY day_no, start_time, display_order, created_at
     </select>
 
     <delete id="delete">
         DELETE FROM trip_itinerary_items WHERE itinerary_item_id = #{itineraryItemId} AND user_id = #{userId}
     </delete>
+
+    <update id="updateDisplayOrder">
+        UPDATE trip_itinerary_items SET display_order = #{displayOrder} WHERE itinerary_item_id = #{itineraryItemId}
+    </update>
 
 </mapper>
