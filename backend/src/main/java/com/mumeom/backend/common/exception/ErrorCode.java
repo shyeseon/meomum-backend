@@ -17,6 +17,7 @@ public enum ErrorCode {
 
     TRIP_NOT_FOUND(HttpStatus.NOT_FOUND, "여행을 찾을 수 없습니다."),
     ITINERARY_ITEM_NOT_FOUND(HttpStatus.NOT_FOUND, "일정 항목을 찾을 수 없습니다."),
+    SETLOG_NOT_FOUND(HttpStatus.NOT_FOUND, "일정 후기를 찾을 수 없습니다."),
     REPORT_GENERATION_IN_PROGRESS(HttpStatus.CONFLICT, "리포트가 이미 생성 중입니다."),
 
     INTERNAL_ERROR(HttpStatus.INTERNAL_SERVER_ERROR, "일시적인 오류가 발생했습니다.");
