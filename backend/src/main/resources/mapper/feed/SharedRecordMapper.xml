@@ -63,8 +63,20 @@
         LIMIT 1
     </select>
 
-    <update id="updateStatus">
-        UPDATE shared_records SET status = #{status}, updated_at = now() WHERE share_id = #{shareId}
+    <!-- 본인 소유 여행 공유만 대상. user_id는 여기서만 그대로 노출(본인 조회용이라 익명화 규칙 대상 아님). -->
+    <select id="findMyShareForTrip" resultMap="resultMap">
+        SELECT sr.share_id, sr.user_id, sr.trip_id, sr.facility_id, sr.wellness_type_snapshot,
+               sr.delta_body_relaxation, sr.delta_mental_calm, sr.delta_vitality, sr.delta_recovery_sense,
+               sr.review_text, sr.visited_ym, sr.status, sr.pii_check_status, sr.created_at
+        FROM shared_records sr
+        WHERE sr.user_id = #{userId} AND sr.trip_id = #{tripId} AND sr.status = 'PUBLIC'
+        ORDER BY sr.created_at DESC
+        LIMIT 1
+    </select>
+
+    <update id="updateStatusForOwner">
+        UPDATE shared_records SET status = #{status}, updated_at = now()
+        WHERE share_id = #{shareId} AND user_id = #{userId}
     </update>
 
     <update id="hideAllByConsentWithdrawn">

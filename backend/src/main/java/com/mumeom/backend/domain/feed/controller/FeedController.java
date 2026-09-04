@@ -3,6 +3,7 @@ package com.mumeom.backend.domain.feed.controller;
 import com.mumeom.backend.common.response.ApiResponse;
 import com.mumeom.backend.common.security.UserPrincipal;
 import com.mumeom.backend.domain.feed.dto.FeedItemResponse;
+import com.mumeom.backend.domain.feed.dto.MyShareResponse;
 import com.mumeom.backend.domain.feed.dto.ReportShareRequest;
 import com.mumeom.backend.domain.feed.dto.ShareTripRequest;
 import com.mumeom.backend.domain.feed.dto.WeeklyBestResponse;
@@ -38,12 +39,20 @@ public class FeedController {
         return ApiResponse.ok(feedService.getWeeklyBest().map(WeeklyBestResponse::from).orElse(null));
     }
 
+    /** 내가 이 여행을 이미 공유했는지 — 공유 버튼을 "공유하기/공유 취소"로 토글하기 위한 조회. 없으면 data=null. */
+    @GetMapping("/trips/{tripId}/share")
+    public ApiResponse<MyShareResponse> getMyShare(@AuthenticationPrincipal UserPrincipal principal,
+                                                     @PathVariable String tripId) {
+        return ApiResponse.ok(feedService.getMyShareForTrip(principal.userId(), tripId)
+                .map(record -> new MyShareResponse(record.getShareId())).orElse(null));
+    }
+
     @PostMapping("/trips/{tripId}/share")
-    public ApiResponse<Void> share(@AuthenticationPrincipal UserPrincipal principal,
-                                    @PathVariable String tripId,
-                                    @RequestBody @Valid ShareTripRequest request) {
-        feedService.shareTrip(principal.userId(), tripId, request.reviewText());
-        return ApiResponse.ok();
+    public ApiResponse<MyShareResponse> share(@AuthenticationPrincipal UserPrincipal principal,
+                                               @PathVariable String tripId,
+                                               @RequestBody @Valid ShareTripRequest request) {
+        String shareId = feedService.shareTrip(principal.userId(), tripId, request.reviewText());
+        return ApiResponse.ok(new MyShareResponse(shareId));
     }
 
     @DeleteMapping("/{shareId}")

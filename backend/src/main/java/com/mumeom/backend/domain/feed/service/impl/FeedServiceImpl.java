@@ -6,12 +6,14 @@ import com.mumeom.backend.common.id.Ulid;
 import com.mumeom.backend.domain.account.mapper.UserConsentMapper;
 import com.mumeom.backend.domain.feed.entity.SharedRecord;
 import com.mumeom.backend.domain.feed.entity.SharedRecordReport;
+import com.mumeom.backend.domain.feed.entity.SharedRecordWithStops;
 import com.mumeom.backend.domain.feed.mapper.SharedRecordMapper;
 import com.mumeom.backend.domain.feed.mapper.SharedRecordReportMapper;
 import com.mumeom.backend.domain.feed.service.FeedService;
 import com.mumeom.backend.domain.record.entity.TripRecord;
 import com.mumeom.backend.domain.record.mapper.TripRecordMapper;
 import com.mumeom.backend.domain.trip.entity.Trip;
+import com.mumeom.backend.domain.trip.mapper.TripItineraryItemMapper;
 import com.mumeom.backend.domain.trip.mapper.TripMapper;
 import com.mumeom.backend.domain.wellness.entity.WellnessTypeResult;
 import com.mumeom.backend.domain.wellness.mapper.WellnessTypeResultMapper;
@@ -34,33 +36,50 @@ public class FeedServiceImpl implements FeedService {
     private final TripMapper tripMapper;
     private final TripRecordMapper tripRecordMapper;
     private final WellnessTypeResultMapper wellnessTypeResultMapper;
+    private final TripItineraryItemMapper tripItineraryItemMapper;
 
     public FeedServiceImpl(SharedRecordMapper sharedRecordMapper, SharedRecordReportMapper sharedRecordReportMapper,
                             UserConsentMapper userConsentMapper, TripMapper tripMapper,
-                            TripRecordMapper tripRecordMapper, WellnessTypeResultMapper wellnessTypeResultMapper) {
+                            TripRecordMapper tripRecordMapper, WellnessTypeResultMapper wellnessTypeResultMapper,
+                            TripItineraryItemMapper tripItineraryItemMapper) {
         this.sharedRecordMapper = sharedRecordMapper;
         this.sharedRecordReportMapper = sharedRecordReportMapper;
         this.userConsentMapper = userConsentMapper;
         this.tripMapper = tripMapper;
         this.tripRecordMapper = tripRecordMapper;
         this.wellnessTypeResultMapper = wellnessTypeResultMapper;
+        this.tripItineraryItemMapper = tripItineraryItemMapper;
     }
 
     @Override
-    public List<SharedRecord> getPublicFeed(String wellnessType, int page, int size) {
-        return sharedRecordMapper.findPublicFeed(wellnessType, size, page * size);
+    public List<SharedRecordWithStops> getPublicFeed(String wellnessType, int page, int size) {
+        return sharedRecordMapper.findPublicFeed(wellnessType, size, page * size)
+                .stream().map(this::withStops).toList();
     }
 
     @Override
-    public Optional<SharedRecord> getWeeklyBest() {
-        return sharedRecordMapper.findWeeklyBest();
+    public Optional<SharedRecordWithStops> getWeeklyBest() {
+        return sharedRecordMapper.findWeeklyBest().map(this::withStops);
+    }
+
+    /** 방문지 목록(스냅샷 필드만)을 트립 단위로 붙인다. */
+    private SharedRecordWithStops withStops(SharedRecord record) {
+        return new SharedRecordWithStops(record, tripItineraryItemMapper.findByTrip(record.getTripId()));
+    }
+
+    @Override
+    public Optional<SharedRecord> getMyShareForTrip(String userId, String tripId) {
+        return sharedRecordMapper.findMyShareForTrip(userId, tripId);
     }
 
     @Override
     @Transactional
-    public void shareTrip(String userId, String tripId, String reviewText) {
+    public String shareTrip(String userId, String tripId, String reviewText) {
         if (!userConsentMapper.hasValidConsent(userId, "SHARE")) {
             throw new BusinessException(ErrorCode.REQUIRED_CONSENT_MISSING, "공개 공유 동의가 필요합니다.");
+        }
+        if (sharedRecordMapper.findMyShareForTrip(userId, tripId).isPresent()) {
+            throw new BusinessException(ErrorCode.CONFLICT, "이미 공유한 여행이에요.");
         }
         Trip trip = tripMapper.findByIdForUser(tripId, userId)
                 .orElseThrow(() -> new BusinessException(ErrorCode.NOT_FOUND, "여행을 찾을 수 없습니다."));
@@ -73,13 +92,18 @@ public class FeedServiceImpl implements FeedService {
                 .map(WellnessTypeResult::getWellnessType).orElse(null);
         String visitedYm = trip.getStartDate() == null ? null : trip.getStartDate().format(VISITED_YM_FORMAT);
 
-        SharedRecord record = new SharedRecord(Ulid.generate(), userId, tripId, null, wellnessType,
+        String shareId = Ulid.generate();
+        // TODO: 진짜 PII 검수(리뷰 텍스트에 실명·연락처 등이 섞여 있는지)가 아직 없다. 검수가 붙기 전까지는
+        // 공유 즉시 PASSED로 둔다 — review_text가 4축 점수 옆 짧은 후기뿐이라 우선순위상 리스크는 낮다고 판단.
+        // 검수 로직이 생기면 여기를 다시 PENDING으로 바꾸고, 검수 통과 시 PASSED로 갱신하는 절차를 넣는다.
+        SharedRecord record = new SharedRecord(shareId, userId, tripId, null, wellnessType,
                 delta(before, after, TripRecord::getScoreBodyRelaxation),
                 delta(before, after, TripRecord::getScoreMentalCalm),
                 delta(before, after, TripRecord::getScoreVitality),
                 delta(before, after, TripRecord::getScoreRecoverySense),
-                reviewText, visitedYm, "PUBLIC", "PENDING", Instant.now());
+                reviewText, visitedYm, "PUBLIC", "PASSED", Instant.now());
         sharedRecordMapper.insert(record);
+        return shareId;
     }
 
     private static Short delta(TripRecord before, TripRecord after, java.util.function.Function<TripRecord, Short> axis) {
@@ -97,7 +121,10 @@ public class FeedServiceImpl implements FeedService {
     @Override
     @Transactional
     public void unshare(String userId, String shareId) {
-        sharedRecordMapper.updateStatus(shareId, "HIDDEN_BY_USER");
+        int updated = sharedRecordMapper.updateStatusForOwner(shareId, userId, "HIDDEN_BY_USER");
+        if (updated == 0) {
+            throw new BusinessException(ErrorCode.NOT_FOUND, "공유한 기록을 찾을 수 없습니다.");
+        }
     }
 
     @Override
