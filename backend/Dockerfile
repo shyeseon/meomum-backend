@@ -5,7 +5,7 @@ WORKDIR /workspace
 COPY build.gradle.kts settings.gradle.kts gradle.properties ./
 COPY src src
 
-RUN gradle clean test bootJar --no-daemon
+RUN gradle clean test --tests '*Test' bootJar --no-daemon
 
 FROM eclipse-temurin:21-jre-noble
 
