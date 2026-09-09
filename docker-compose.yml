@@ -1,0 +1,63 @@
+name: mumeom
+
+services:
+  db:
+    image: postgis/postgis:16-3.5
+    container_name: mumeom-db
+    restart: unless-stopped
+    environment:
+      POSTGRES_DB: ${DB_NAME:-mumeom}
+      POSTGRES_USER: ${DB_USERNAME:-mumeom}
+      POSTGRES_PASSWORD: ${DB_PASSWORD:?DB_PASSWORD is required}
+      TZ: Asia/Seoul
+    volumes:
+      - mumeom-postgres-data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ${DB_USERNAME:-mumeom} -d ${DB_NAME:-mumeom}"]
+      interval: 5s
+      timeout: 5s
+      retries: 12
+      start_period: 15s
+    networks:
+      - mumeom-internal
+
+  backend:
+    build:
+      context: ./backend
+      dockerfile: Dockerfile
+    container_name: mumeom-backend
+    restart: unless-stopped
+    env_file:
+      - ${MUMEOM_ENV_FILE:-.env}
+    environment:
+      SPRING_PROFILES_ACTIVE: prod
+      DB_HOST: db
+      DB_PORT: 5432
+      DB_NAME: ${DB_NAME:-mumeom}
+      DB_USERNAME: ${DB_USERNAME:-mumeom}
+      DB_PASSWORD: ${DB_PASSWORD:?DB_PASSWORD is required}
+      JWT_SECRET: ${JWT_SECRET:?JWT_SECRET is required}
+      AWS_REGION: ${OBJECT_STORAGE_REGION:-ap-northeast-2}
+      AWS_DEFAULT_REGION: ${OBJECT_STORAGE_REGION:-ap-northeast-2}
+      JAVA_TOOL_OPTIONS: -Xms128m -Xmx768m -XX:+ExitOnOutOfMemoryError
+    ports:
+      - "127.0.0.1:${BACKEND_HOST_PORT:-18081}:8080"
+    depends_on:
+      db:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD", "curl", "--fail", "--silent", "http://127.0.0.1:8080/actuator/health"]
+      interval: 10s
+      timeout: 5s
+      retries: 12
+      start_period: 40s
+    networks:
+      - mumeom-internal
+
+networks:
+  mumeom-internal:
+    name: mumeom-internal
+
+volumes:
+  mumeom-postgres-data:
+    name: mumeom-postgres-data
