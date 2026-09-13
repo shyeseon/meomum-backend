@@ -21,8 +21,7 @@ public class SecurityConfig {
             "/api/auth/**",
             "/actuator/health",
             "/swagger-ui/**",
-            "/v3/api-docs/**",
-            "/internal/batch/**"
+            "/v3/api-docs/**"
     };
 
     private final JwtAuthenticationFilter jwtAuthenticationFilter;

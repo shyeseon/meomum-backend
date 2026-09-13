@@ -53,6 +53,10 @@ dependencies {
     // --- 배치 파싱(TourAPI expguide HTML) ---
     implementation("org.jsoup:jsoup:1.18.3")
 
+    // --- 배치 스케줄 락(ShedLock): 인스턴스가 여러 대여도 같은 @Scheduled가 동시에 두 번 안 돌게 막는다 ---
+    implementation("net.javacrumbs.shedlock:shedlock-spring:5.16.0")
+    implementation("net.javacrumbs.shedlock:shedlock-provider-jdbc-template:5.16.0")
+
     // --- 오브젝트 스토리지(S3): 일정 후기 사진 업로드용 presigned URL 발급 ---
     implementation(platform("software.amazon.awssdk:bom:2.29.52"))
     implementation("software.amazon.awssdk:s3")
