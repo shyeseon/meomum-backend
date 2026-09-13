@@ -55,6 +55,8 @@ mumeom:
     access-key: ${OBJECT_STORAGE_ACCESS_KEY:}
     secret-key: ${OBJECT_STORAGE_SECRET_KEY:}
     region: ${OBJECT_STORAGE_REGION:ap-northeast-2}
+    # 비공개 S3를 CloudFront 등으로 읽을 때 응답에 사용할 공개 기준 URL.
+    public-base-url: ${OBJECT_STORAGE_PUBLIC_BASE_URL:}
     # 리전 기본 엔드포인트가 아닌 S3 호환 스토리지(R2, MinIO 등)를 쓸 때만 채운다.
     endpoint: ${OBJECT_STORAGE_ENDPOINT:}
     # presigned URL 유효 시간(분)

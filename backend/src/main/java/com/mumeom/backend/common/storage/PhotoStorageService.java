@@ -7,6 +7,8 @@ import jakarta.annotation.PreDestroy;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Component;
 import software.amazon.awssdk.auth.credentials.AwsBasicCredentials;
+import software.amazon.awssdk.auth.credentials.AwsCredentialsProvider;
+import software.amazon.awssdk.auth.credentials.DefaultCredentialsProvider;
 import software.amazon.awssdk.auth.credentials.StaticCredentialsProvider;
 import software.amazon.awssdk.regions.Region;
 import software.amazon.awssdk.services.s3.model.PutObjectRequest;
@@ -38,6 +40,7 @@ public class PhotoStorageService {
     private final String accessKey;
     private final String secretKey;
     private final String region;
+    private final String publicBaseUrl;
     private final String endpoint;
     private final long uploadUrlExpireMinutes;
 
@@ -48,15 +51,20 @@ public class PhotoStorageService {
                                 @Value("${mumeom.object-storage.access-key:}") String accessKey,
                                 @Value("${mumeom.object-storage.secret-key:}") String secretKey,
                                 @Value("${mumeom.object-storage.region:ap-northeast-2}") String region,
+                                @Value("${mumeom.object-storage.public-base-url:}") String publicBaseUrl,
                                 @Value("${mumeom.object-storage.endpoint:}") String endpoint,
                                 @Value("${mumeom.object-storage.upload-url-expire-minutes:10}") long uploadUrlExpireMinutes) {
         this.bucket = bucket;
         this.accessKey = accessKey;
         this.secretKey = secretKey;
         this.region = region;
+        this.publicBaseUrl = publicBaseUrl;
         this.endpoint = endpoint;
         this.uploadUrlExpireMinutes = uploadUrlExpireMinutes;
-        this.presigner = (bucket.isBlank() || accessKey.isBlank() || secretKey.isBlank()) ? null : buildPresigner();
+        if (accessKey.isBlank() != secretKey.isBlank()) {
+            throw new IllegalArgumentException("object storage access key and secret key must be configured together");
+        }
+        this.presigner = bucket.isBlank() ? null : buildPresigner();
     }
 
     /** 셋로그 사진 하나를 올릴 새 오브젝트 키와, 거기 PUT할 수 있는 presigned URL을 만든다. */
@@ -83,21 +91,30 @@ public class PhotoStorageService {
     /** 이미 올라간 오브젝트 키를 화면에서 바로 쓸 수 있는 공개 URL로 조립한다. */
     public String publicUrl(String objectKey) {
         if (objectKey == null || objectKey.isBlank()) return null;
+        if (!publicBaseUrl.isBlank()) {
+            return stripTrailingSlash(publicBaseUrl) + "/" + objectKey;
+        }
         if (!endpoint.isBlank()) {
-            String base = endpoint.endsWith("/") ? endpoint.substring(0, endpoint.length() - 1) : endpoint;
-            return base + "/" + bucket + "/" + objectKey;
+            return stripTrailingSlash(endpoint) + "/" + bucket + "/" + objectKey;
         }
         return "https://%s.s3.%s.amazonaws.com/%s".formatted(bucket, region, objectKey);
     }
 
     private S3Presigner buildPresigner() {
+        AwsCredentialsProvider credentialsProvider = accessKey.isBlank()
+                ? DefaultCredentialsProvider.create()
+                : StaticCredentialsProvider.create(AwsBasicCredentials.create(accessKey, secretKey));
         S3Presigner.Builder builder = S3Presigner.builder()
                 .region(Region.of(region))
-                .credentialsProvider(StaticCredentialsProvider.create(AwsBasicCredentials.create(accessKey, secretKey)));
+                .credentialsProvider(credentialsProvider);
         if (!endpoint.isBlank()) {
             builder = builder.endpointOverride(URI.create(endpoint));
         }
         return builder.build();
+    }
+
+    private String stripTrailingSlash(String value) {
+        return value.endsWith("/") ? value.substring(0, value.length() - 1) : value;
     }
 
     @PreDestroy
