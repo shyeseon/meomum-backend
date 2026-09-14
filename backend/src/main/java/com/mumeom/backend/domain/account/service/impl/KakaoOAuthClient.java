@@ -44,6 +44,14 @@ public class KakaoOAuthClient {
             throw new BusinessException(ErrorCode.INTERNAL_ERROR, "카카오 로그인이 설정되지 않았습니다.");
         }
         String kakaoAccessToken = exchangeCodeForToken(code, redirectUri);
+        return fetchUserInfoByAccessToken(kakaoAccessToken);
+    }
+
+    /**
+     * 네이티브 앱(카카오 SDK 앱 전환 로그인)에서 이미 발급받은 카카오 액세스 토큰으로 바로 사용자 정보를 조회한다.
+     * 웹/인가코드 흐름과 달리 code→token 교환 단계가 없다 — 토큰 자체를 클라이언트가 이미 들고 있기 때문.
+     */
+    public KakaoUserInfo fetchUserInfoByAccessToken(String kakaoAccessToken) {
         return fetchUserInfo(kakaoAccessToken);
     }
 

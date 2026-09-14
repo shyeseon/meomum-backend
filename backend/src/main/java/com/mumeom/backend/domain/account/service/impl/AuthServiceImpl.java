@@ -102,7 +102,18 @@ public class AuthServiceImpl implements AuthService {
     @Transactional
     public TokenPairResponse loginWithKakao(String code, String redirectUri, String deviceLabel, String userAgent, String ipAddress) {
         KakaoOAuthClient.KakaoUserInfo info = kakaoOAuthClient.fetchUserInfo(code, redirectUri);
+        return completeKakaoLogin(info, deviceLabel, userAgent, ipAddress);
+    }
 
+    @Override
+    @Transactional
+    public TokenPairResponse loginWithKakaoAccessToken(String kakaoAccessToken, String deviceLabel, String userAgent, String ipAddress) {
+        KakaoOAuthClient.KakaoUserInfo info = kakaoOAuthClient.fetchUserInfoByAccessToken(kakaoAccessToken);
+        return completeKakaoLogin(info, deviceLabel, userAgent, ipAddress);
+    }
+
+    /** 인가코드/네이티브 액세스토큰 두 흐름이 카카오 사용자 정보를 얻고 나면 공통으로 타는 경로. */
+    private TokenPairResponse completeKakaoLogin(KakaoOAuthClient.KakaoUserInfo info, String deviceLabel, String userAgent, String ipAddress) {
         Optional<User> existing = userMapper.findByOAuth("KAKAO", info.oauthId());
         boolean isNewUser = existing.isEmpty();
         User user = existing.orElseGet(() -> provisionKakaoUser(info));
