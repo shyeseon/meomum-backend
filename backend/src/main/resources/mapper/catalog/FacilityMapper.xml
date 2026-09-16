@@ -91,7 +91,7 @@
 
     <select id="findByTypeAndRegion" resultMap="resultMap">
         SELECT <include refid="selectColumns"/> FROM facilities
-        WHERE is_type_confirmed AND is_active
+        WHERE is_active
         <if test="wellnessType != null">AND wellness_type = #{wellnessType}</if>
         <if test="ldongRegnCd != null">AND ldong_regn_cd = #{ldongRegnCd}</if>
         ORDER BY facility_name

@@ -32,7 +32,8 @@ import java.util.regex.Pattern;
 public class WellnessClassificationServiceImpl implements WellnessClassificationService {
 
     private static final Set<String> VALID_TYPES = Set.of("FOREST", "WATER", "INNER", "ACTIVITY");
-    private static final double CONFIDENCE_THRESHOLD = 0.6;
+    /** LLM 호출 실패·응답 파싱 실패 시에도 wellness_type은 반드시 채워야 한다 — 이때 쓰는 기본값. */
+    private static final String DEFAULT_WELLNESS_TYPE = "ACTIVITY";
     private static final ObjectMapper MAPPER = new ObjectMapper();
     private static final Pattern CODE_FENCE = Pattern.compile("```(?:json)?|```");
 
@@ -68,18 +69,19 @@ public class WellnessClassificationServiceImpl implements WellnessClassification
 
         for (Facility facility : targets) {
             total++;
+            String wellnessType;
             try {
                 Classification result = classify(facility);
-                if (result != null && result.confidence() >= CONFIDENCE_THRESHOLD) {
-                    facilityMapper.confirmWellnessType(facility.getFacilityId(), result.wellnessType());
-                    confirmed++;
-                } else {
-                    skipped++;
-                }
+                // confidence가 낮아도 wellness_type은 반드시 채운다 — 미분류 상태로 남기지 않는다.
+                wellnessType = (result != null) ? result.wellnessType() : DEFAULT_WELLNESS_TYPE;
             } catch (LlmCallException e) {
                 failed++;
-                log.warn("웰니스 유형 분류 실패: facilityId={}", facility.getFacilityId(), e);
+                wellnessType = DEFAULT_WELLNESS_TYPE;
+                log.warn("웰니스 유형 분류 실패, 기본값({})으로 확정: facilityId={}",
+                        DEFAULT_WELLNESS_TYPE, facility.getFacilityId(), e);
             }
+            facilityMapper.confirmWellnessType(facility.getFacilityId(), wellnessType);
+            confirmed++;
         }
 
         String status = failed == 0 ? "SUCCESS" : (total > failed ? "PARTIAL" : "FAILED");
