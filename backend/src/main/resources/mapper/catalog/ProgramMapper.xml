@@ -91,7 +91,7 @@
         </constructor>
     </resultMap>
 
-    <!-- originFacilityId는 이미 담은 프로그램의 시설이라 추천 대상에서 제외한다. VERIFIED·MANUAL만 담을 수 있다. -->
+    <!-- originFacilityId는 이미 담은 프로그램의 시설이라 추천 대상에서 제외한다. source_kind와 무관하게 활성 상태면 대상이다. -->
     <select id="findNearby" resultMap="nearbyResultMap">
         SELECT p.program_id, p.facility_id, f.facility_name, f.base_addr, p.program_name,
                p.duration_type, p.duration_min, p.needs_reservation, p.price_text, p.difficulty,
@@ -101,7 +101,7 @@
                )::int AS distance_m
         FROM programs p
         JOIN facilities f ON f.facility_id = p.facility_id
-        WHERE p.is_active AND p.source_kind IN ('VERIFIED', 'MANUAL')
+        WHERE p.is_active
           AND p.facility_id != #{originFacilityId}
           AND f.map_x IS NOT NULL AND f.map_y IS NOT NULL
           AND ST_DWithin(

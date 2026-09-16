@@ -247,9 +247,9 @@ public class TourApiSyncServiceImpl implements TourApiSyncService {
 
     /**
      * facilities.exp_guide_raw를 순회해 프로그램 후보를 파싱하고 source_key 기준 UPSERT한다.
-     * parse_confidence와 무관하게 자동 파싱 결과는 항상 source_kind='PARSED'로 저장되며
-     * (Program.isSelectableForItinerary()가 PARSED를 제외하므로) VERIFIED로 검수 승격되기 전까지
-     * 코스 담기에 노출되지 않는다 — 낮은 신뢰도 후보를 별도 큐에 옮길 필요가 없다.
+     * parse_confidence와 무관하게 자동 파싱 결과는 항상 source_kind='PARSED'로 저장된다.
+     * source_kind는 노출 여부가 아니라 "어떻게 생성됐는지"를 남기는 이력 값이다 — 활성 상태(is_active)면
+     * PARSED/VERIFIED/MANUAL 구분 없이 바로 코스 담기·추천에 노출된다.
      */
     @Override
     @Transactional

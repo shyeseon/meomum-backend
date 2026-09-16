@@ -56,8 +56,8 @@ public class Program {
         this.createdAt = createdAt;
     }
 
-    /** VERIFIED·MANUAL만 코스 담기에 노출된다 (PARSED는 상세 화면 텍스트로만 표시). */
+    /** source_kind(PARSED/VERIFIED/MANUAL)와 무관하게 활성 상태면 코스 담기에 노출된다. */
     public boolean isSelectableForItinerary() {
-        return active && ("VERIFIED".equals(sourceKind) || "MANUAL".equals(sourceKind));
+        return active;
     }
 }
