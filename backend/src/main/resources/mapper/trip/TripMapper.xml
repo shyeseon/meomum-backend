@@ -27,10 +27,10 @@
     </sql>
 
     <insert id="insert" parameterType="com.mumeom.backend.domain.trip.entity.Trip">
-        INSERT INTO trips (trip_id, user_id, trip_title, template_id, region_name, type_at_trip,
-            created_from, status, created_at)
-        VALUES (#{tripId}, #{userId}, #{tripTitle}, #{templateId}, #{regionName}, #{typeAtTrip},
-            #{createdFrom}, #{status}, #{createdAt})
+        INSERT INTO trips (trip_id, user_id, trip_title, template_id, region_name, start_date, end_date,
+            type_at_trip, created_from, status, created_at)
+        VALUES (#{tripId}, #{userId}, #{tripTitle}, #{templateId}, #{regionName}, #{startDate}, #{endDate},
+            #{typeAtTrip}, #{createdFrom}, #{status}, #{createdAt})
     </insert>
 
     <select id="findByIdForUser" resultMap="resultMap">
