@@ -54,6 +54,12 @@
         WHERE setlog_id = #{setlogId} AND user_id = #{userId}
     </update>
 
+    <select id="findLatestPhotoKeyByTrip" resultType="String">
+        SELECT photo_object_key FROM setlogs
+        WHERE trip_id = #{tripId} AND user_id = #{userId} AND photo_object_key IS NOT NULL
+        ORDER BY created_at DESC LIMIT 1
+    </select>
+
     <insert id="insertEmotionTag">
         INSERT INTO setlog_emotions (setlog_id, tag_code) VALUES (#{setlogId}, #{tagCode})
         ON CONFLICT DO NOTHING

@@ -10,7 +10,9 @@ import com.mumeom.backend.domain.feed.entity.SharedRecordWithStops;
 import com.mumeom.backend.domain.feed.mapper.SharedRecordMapper;
 import com.mumeom.backend.domain.feed.mapper.SharedRecordReportMapper;
 import com.mumeom.backend.domain.feed.service.FeedService;
+import com.mumeom.backend.common.storage.PhotoStorageService;
 import com.mumeom.backend.domain.record.entity.TripRecord;
+import com.mumeom.backend.domain.record.mapper.SetlogMapper;
 import com.mumeom.backend.domain.record.mapper.TripRecordMapper;
 import com.mumeom.backend.domain.trip.entity.Trip;
 import com.mumeom.backend.domain.trip.mapper.TripItineraryItemMapper;
@@ -37,11 +39,14 @@ public class FeedServiceImpl implements FeedService {
     private final TripRecordMapper tripRecordMapper;
     private final WellnessTypeResultMapper wellnessTypeResultMapper;
     private final TripItineraryItemMapper tripItineraryItemMapper;
+    private final SetlogMapper setlogMapper;
+    private final PhotoStorageService photoStorageService;
 
     public FeedServiceImpl(SharedRecordMapper sharedRecordMapper, SharedRecordReportMapper sharedRecordReportMapper,
                             UserConsentMapper userConsentMapper, TripMapper tripMapper,
                             TripRecordMapper tripRecordMapper, WellnessTypeResultMapper wellnessTypeResultMapper,
-                            TripItineraryItemMapper tripItineraryItemMapper) {
+                            TripItineraryItemMapper tripItineraryItemMapper, SetlogMapper setlogMapper,
+                            PhotoStorageService photoStorageService) {
         this.sharedRecordMapper = sharedRecordMapper;
         this.sharedRecordReportMapper = sharedRecordReportMapper;
         this.userConsentMapper = userConsentMapper;
@@ -49,6 +54,8 @@ public class FeedServiceImpl implements FeedService {
         this.tripRecordMapper = tripRecordMapper;
         this.wellnessTypeResultMapper = wellnessTypeResultMapper;
         this.tripItineraryItemMapper = tripItineraryItemMapper;
+        this.setlogMapper = setlogMapper;
+        this.photoStorageService = photoStorageService;
     }
 
     @Override
@@ -62,9 +69,15 @@ public class FeedServiceImpl implements FeedService {
         return sharedRecordMapper.findWeeklyBest().map(this::withStops);
     }
 
-    /** 방문지 목록(스냅샷 필드만)을 트립 단위로 붙인다. */
+    /**
+     * 방문지 목록(스냅샷 필드만)과, 공유자가 그 여행에서 만든 인생네컷 합성 이미지 URL을 트립 단위로 붙인다.
+     * 사진은 본인이 직접 합성해 올린 결과물 한 장뿐이다 — 원본 낱장은 서버에 없다.
+     */
     private SharedRecordWithStops withStops(SharedRecord record) {
-        return new SharedRecordWithStops(record, tripItineraryItemMapper.findByTrip(record.getTripId()));
+        String photoUrl = setlogMapper.findLatestPhotoKeyByTrip(record.getTripId(), record.getUserId())
+                .map(photoStorageService::publicUrl)
+                .orElse(null);
+        return new SharedRecordWithStops(record, tripItineraryItemMapper.findByTrip(record.getTripId()), photoUrl);
     }
 
     @Override

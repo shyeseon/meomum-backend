@@ -4,7 +4,10 @@ import com.mumeom.backend.domain.feed.entity.SharedRecordWithStops;
 
 import java.util.List;
 
-/** 사진·실명(이메일)·일 단위 날짜·user_id는 절대 포함하지 않는다. 닉네임은 표시용으로만 노출한다. */
+/**
+ * 실명(이메일)·일 단위 날짜·user_id는 절대 포함하지 않는다. 닉네임은 표시용으로만 노출한다.
+ * photoUrl은 공유자가 직접 만든 인생네컷 합성 이미지뿐이다(없으면 null).
+ */
 public record WeeklyBestResponse(
         String shareId,
         String nickname,
@@ -13,6 +16,7 @@ public record WeeklyBestResponse(
         Short bestDeltaValue,
         String reviewText,
         String visitedYm,
+        String photoUrl,
         List<FeedTripStopResponse> stops
 ) {
     public static WeeklyBestResponse from(SharedRecordWithStops entry) {
@@ -39,7 +43,7 @@ public record WeeklyBestResponse(
         boolean noDelta = best == Short.MIN_VALUE;
         return new WeeklyBestResponse(entity.getShareId(), entity.getNickname(), entity.getWellnessTypeSnapshot(),
                 noDelta ? null : label, noDelta ? null : best,
-                entity.getReviewText(), entity.getVisitedYm(), stops);
+                entity.getReviewText(), entity.getVisitedYm(), entry.photoUrl(), stops);
     }
 
     private static short orMin(Short value) {

@@ -31,9 +31,10 @@
             #{reviewText}, #{visitedYm}, #{status}, #{piiCheckStatus}, #{createdAt})
     </insert>
 
-    <!-- 개인정보(사진·실명·일 단위 날짜·user_id)는 절대 SELECT 대상에 포함하지 않는다. 닉네임은 표시용으로만 노출한다. -->
+    <!-- 개인정보(실명·일 단위 날짜)는 절대 SELECT 대상에 포함하지 않는다. 닉네임은 표시용으로만 노출한다.
+         user_id는 서비스 내부에서 인생네컷(setlog 사진) 조회에만 쓰고 응답 DTO에는 싣지 않는다. -->
     <select id="findPublicFeed" resultMap="resultMap">
-        SELECT sr.share_id, NULL AS user_id, sr.trip_id, sr.facility_id, sr.wellness_type_snapshot,
+        SELECT sr.share_id, sr.user_id, sr.trip_id, sr.facility_id, sr.wellness_type_snapshot,
                sr.delta_body_relaxation, sr.delta_mental_calm, sr.delta_vitality, sr.delta_recovery_sense,
                sr.review_text, sr.visited_ym, sr.status, sr.pii_check_status, sr.created_at, u.nickname
         FROM shared_records sr
@@ -46,9 +47,9 @@
         LIMIT #{limit} OFFSET #{offset}
     </select>
 
-    <!-- 개인정보는 SELECT 대상에 포함하지 않는다. GREATEST로 4축 중 최댓값을 비교해 가장 큰 회복을 고른다. -->
+    <!-- 개인정보는 SELECT 대상에 포함하지 않는다(user_id는 내부 사진 조회용). GREATEST로 4축 중 최댓값을 비교해 가장 큰 회복을 고른다. -->
     <select id="findWeeklyBest" resultMap="resultMap">
-        SELECT sr.share_id, NULL AS user_id, sr.trip_id, sr.facility_id, sr.wellness_type_snapshot,
+        SELECT sr.share_id, sr.user_id, sr.trip_id, sr.facility_id, sr.wellness_type_snapshot,
                sr.delta_body_relaxation, sr.delta_mental_calm, sr.delta_vitality, sr.delta_recovery_sense,
                sr.review_text, sr.visited_ym, sr.status, sr.pii_check_status, sr.created_at, u.nickname
         FROM shared_records sr
