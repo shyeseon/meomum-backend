@@ -43,8 +43,11 @@ public class TripServiceImpl implements TripService {
     @Override
     @Transactional
     public Trip createManual(String userId, CreateTripRequest request) {
+        if (request.startDate() != null && request.endDate() != null && request.endDate().isBefore(request.startDate())) {
+            throw new BusinessException(ErrorCode.INVALID_INPUT, "종료일은 시작일보다 빠를 수 없습니다.");
+        }
         Trip trip = Trip.draft(Ulid.generate(), userId, request.tripTitle(), null, request.regionName(),
-                null, "MANUAL");
+                null, "MANUAL", request.startDate(), request.endDate());
         tripMapper.insert(trip);
         return trip;
     }
@@ -184,7 +187,25 @@ public class TripServiceImpl implements TripService {
         if ("CANCELLED".equals(nextStatus) && !VALID_TRANSITIONS_ANY_TO_CANCELLED.contains(trip.getStatus())) {
             throw new BusinessException(ErrorCode.CONFLICT, "이미 종료되었거나 취소된 여행입니다.");
         }
+        // DRAFT에서 "일정 완성하기"(PLANNED)로 넘어가는 시점부터는 날짜가 반드시 있어야 한다 —
+        // 시설/프로그램에서 자동 생성된 트립은 날짜 없이 만들어질 수 있어서 이 시점에 한 번 더 막는다.
+        if ("PLANNED".equals(nextStatus) && (trip.getStartDate() == null || trip.getEndDate() == null)) {
+            throw new BusinessException(ErrorCode.INVALID_INPUT, "여행 날짜를 먼저 설정해야 일정을 완성할 수 있어요.");
+        }
         tripMapper.updateStatus(tripId, nextStatus);
+    }
+
+    @Override
+    @Transactional
+    public void updateDates(String userId, String tripId, java.time.LocalDate startDate, java.time.LocalDate endDate) {
+        getTrip(userId, tripId);
+        if (startDate == null || endDate == null) {
+            throw new BusinessException(ErrorCode.INVALID_INPUT, "시작일과 종료일을 모두 입력해야 합니다.");
+        }
+        if (endDate.isBefore(startDate)) {
+            throw new BusinessException(ErrorCode.INVALID_INPUT, "종료일은 시작일보다 빠를 수 없습니다.");
+        }
+        tripMapper.updateDates(tripId, startDate, endDate);
     }
 
     @Override

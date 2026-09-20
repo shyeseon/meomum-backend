@@ -89,6 +89,14 @@ public class TripController {
         return ApiResponse.ok();
     }
 
+    @PatchMapping("/{tripId}/dates")
+    public ApiResponse<Void> updateDates(@AuthenticationPrincipal UserPrincipal principal,
+                                          @PathVariable String tripId,
+                                          @RequestBody Map<String, java.time.LocalDate> body) {
+        tripService.updateDates(principal.userId(), tripId, body.get("startDate"), body.get("endDate"));
+        return ApiResponse.ok();
+    }
+
     @DeleteMapping("/{tripId}")
     public ApiResponse<Void> deleteTrip(@AuthenticationPrincipal UserPrincipal principal,
                                          @PathVariable String tripId) {

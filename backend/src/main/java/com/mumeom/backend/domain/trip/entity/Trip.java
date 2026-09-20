@@ -44,7 +44,13 @@ public class Trip {
 
     public static Trip draft(String tripId, String userId, String tripTitle, String templateId,
                               String regionName, String typeAtTrip, String createdFrom) {
+        return draft(tripId, userId, tripTitle, templateId, regionName, typeAtTrip, createdFrom, null, null);
+    }
+
+    public static Trip draft(String tripId, String userId, String tripTitle, String templateId,
+                              String regionName, String typeAtTrip, String createdFrom,
+                              LocalDate startDate, LocalDate endDate) {
         return new Trip(tripId, userId, tripTitle, templateId, regionName, null, null,
-                null, null, "DRAFT", typeAtTrip, createdFrom, Instant.now(), null);
+                startDate, endDate, "DRAFT", typeAtTrip, createdFrom, Instant.now(), null);
     }
 }

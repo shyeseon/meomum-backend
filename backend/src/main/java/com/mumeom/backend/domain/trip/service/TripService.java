@@ -5,6 +5,7 @@ import com.mumeom.backend.domain.trip.dto.ItineraryItemRequest;
 import com.mumeom.backend.domain.trip.entity.Trip;
 import com.mumeom.backend.domain.trip.entity.TripItineraryItem;
 
+import java.time.LocalDate;
 import java.util.List;
 
 public interface TripService {
@@ -30,6 +31,9 @@ public interface TripService {
 
     /** DRAFT -> PLANNED -> ONGOING -> COMPLETED, 어느 단계에서든 -> CANCELLED. REPORTED는 존재하지 않는 상태다. */
     void transitionStatus(String userId, String tripId, String nextStatus);
+
+    /** 생성 시 안 정했거나 나중에 바꾸는 여행 시작일/종료일. 둘 다 필수 — 날짜 없는 여행으로 되돌릴 수는 없다. */
+    void updateDates(String userId, String tripId, LocalDate startDate, LocalDate endDate);
 
     /** 일정을 완전히 삭제한다. 하위 일정 항목/기록/리포트/셋로그는 FK CASCADE로 함께 삭제된다. */
     void deleteTrip(String userId, String tripId);

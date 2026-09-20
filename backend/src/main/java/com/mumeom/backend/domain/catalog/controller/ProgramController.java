@@ -2,6 +2,7 @@ package com.mumeom.backend.domain.catalog.controller;
 
 import com.mumeom.backend.common.response.ApiResponse;
 import com.mumeom.backend.domain.catalog.dto.NearbyProgramResponse;
+import com.mumeom.backend.domain.catalog.dto.ProgramDetailResponse;
 import com.mumeom.backend.domain.catalog.dto.ProgramResponse;
 import com.mumeom.backend.domain.catalog.service.ProgramService;
 import org.springframework.web.bind.annotation.*;
@@ -26,8 +27,8 @@ public class ProgramController {
     }
 
     @GetMapping("/{programId}")
-    public ApiResponse<ProgramResponse> getDetail(@PathVariable String programId) {
-        return ApiResponse.ok(ProgramResponse.from(programService.getById(programId)));
+    public ApiResponse<ProgramDetailResponse> getDetail(@PathVariable String programId) {
+        return ApiResponse.ok(ProgramDetailResponse.from(programService.getById(programId)));
     }
 
     @GetMapping
