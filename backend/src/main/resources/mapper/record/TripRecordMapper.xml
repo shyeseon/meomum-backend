@@ -30,6 +30,14 @@
         VALUES (#{tripRecordId}, #{userId}, #{tripId}, #{recordPhase}, #{scoreBodyRelaxation},
             #{scoreMentalCalm}, #{scoreVitality}, #{scoreRecoverySense}, #{photoLocalKey}, #{memo},
             #{surveyVersion}, #{recordedAt})
+        ON CONFLICT (trip_id, record_phase) DO UPDATE SET
+            score_body_relaxation = EXCLUDED.score_body_relaxation,
+            score_mental_calm = EXCLUDED.score_mental_calm,
+            score_vitality = EXCLUDED.score_vitality,
+            score_recovery_sense = EXCLUDED.score_recovery_sense,
+            photo_local_key = EXCLUDED.photo_local_key,
+            memo = EXCLUDED.memo,
+            recorded_at = EXCLUDED.recorded_at
     </insert>
 
     <select id="findByTripAndPhase" resultMap="resultMap">

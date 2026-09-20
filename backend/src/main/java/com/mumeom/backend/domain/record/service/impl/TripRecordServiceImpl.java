@@ -32,6 +32,9 @@ public class TripRecordServiceImpl implements TripRecordService {
 
     @Override
     public List<TripRecord> getByTrip(String userId, String tripId) {
-        return tripRecordMapper.findByTrip(tripId);
+        // 상태 점수는 민감 정보라 타인 여행 ID로 조회해도 본인 기록만 내려준다.
+        return tripRecordMapper.findByTrip(tripId).stream()
+                .filter(record -> userId.equals(record.getUserId()))
+                .toList();
     }
 }

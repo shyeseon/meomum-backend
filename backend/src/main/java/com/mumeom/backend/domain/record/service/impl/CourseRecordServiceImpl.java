@@ -27,9 +27,14 @@ public class CourseRecordServiceImpl implements CourseRecordService {
         CourseRecord record = new CourseRecord(recordId, userId, tripId, itineraryItemId, request.recordPhase(),
                 request.scoreBodyRelaxation(), request.scoreMentalCalm(), request.scoreVitality(),
                 request.scoreRecoverySense(), request.photoLocalKey(), request.memo(), "v1", Instant.now());
+        // 같은 프로그램·같은 단계 재제출이면 새 행 대신 기존 기록을 덮어쓴다(ux_course_records UPSERT).
         courseRecordMapper.insert(record);
-        if (request.emotionTagCodes() != null) {
-            request.emotionTagCodes().forEach(tag -> courseRecordMapper.insertEmotionTag(recordId, tag));
+        if (request.emotionTagCodes() != null && !request.emotionTagCodes().isEmpty()) {
+            // UPSERT로 갱신된 경우 기존 행의 id가 살아남으므로 실제 id를 조회해 태그를 단다.
+            String actualId = courseRecordMapper.findByItemAndPhase(itineraryItemId, request.recordPhase())
+                    .map(CourseRecord::getCourseRecordId)
+                    .orElse(recordId);
+            request.emotionTagCodes().forEach(tag -> courseRecordMapper.insertEmotionTag(actualId, tag));
         }
         return record;
     }
