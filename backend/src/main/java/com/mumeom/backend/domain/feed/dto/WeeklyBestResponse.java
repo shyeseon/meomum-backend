@@ -4,12 +4,13 @@ import com.mumeom.backend.domain.feed.entity.SharedRecordWithStops;
 
 import java.util.List;
 
-/** 사진·실명·일 단위 날짜·user_id는 절대 포함하지 않는다. */
+/** 사진·실명(이메일)·일 단위 날짜·user_id는 절대 포함하지 않는다. 닉네임은 표시용으로만 노출한다. */
 public record WeeklyBestResponse(
         String shareId,
+        String nickname,
         String wellnessTypeSnapshot,
         String bestAxisLabel,
-        short bestDeltaValue,
+        Short bestDeltaValue,
         String reviewText,
         String visitedYm,
         List<FeedTripStopResponse> stops
@@ -33,7 +34,11 @@ public record WeeklyBestResponse(
         }
 
         List<FeedTripStopResponse> stops = entry.stops().stream().map(FeedTripStopResponse::from).toList();
-        return new WeeklyBestResponse(entity.getShareId(), entity.getWellnessTypeSnapshot(), label, best,
+        // 네 축 델타가 전부 null이면 best가 초기 센티널(Short.MIN_VALUE) 그대로다 — 그대로 내보내면
+        // 화면에 "+-32768"처럼 찍히므로 축 라벨·값 모두 null로 내려 프론트가 해당 영역을 숨기게 한다.
+        boolean noDelta = best == Short.MIN_VALUE;
+        return new WeeklyBestResponse(entity.getShareId(), entity.getNickname(), entity.getWellnessTypeSnapshot(),
+                noDelta ? null : label, noDelta ? null : best,
                 entity.getReviewText(), entity.getVisitedYm(), stops);
     }
 

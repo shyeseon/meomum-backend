@@ -18,6 +18,7 @@
             <arg column="status" javaType="String"/>
             <arg column="pii_check_status" javaType="String"/>
             <arg column="created_at" javaType="java.time.Instant"/>
+            <arg column="nickname" javaType="String"/>
         </constructor>
     </resultMap>
 
@@ -30,12 +31,13 @@
             #{reviewText}, #{visitedYm}, #{status}, #{piiCheckStatus}, #{createdAt})
     </insert>
 
-    <!-- 개인정보(사진·실명·일 단위 날짜·user_id)는 절대 SELECT 대상에 포함하지 않는다. -->
+    <!-- 개인정보(사진·실명·일 단위 날짜·user_id)는 절대 SELECT 대상에 포함하지 않는다. 닉네임은 표시용으로만 노출한다. -->
     <select id="findPublicFeed" resultMap="resultMap">
         SELECT sr.share_id, NULL AS user_id, sr.trip_id, sr.facility_id, sr.wellness_type_snapshot,
                sr.delta_body_relaxation, sr.delta_mental_calm, sr.delta_vitality, sr.delta_recovery_sense,
-               sr.review_text, sr.visited_ym, sr.status, sr.pii_check_status, sr.created_at
+               sr.review_text, sr.visited_ym, sr.status, sr.pii_check_status, sr.created_at, u.nickname
         FROM shared_records sr
+        JOIN users u ON u.user_id = sr.user_id
         JOIN user_consents uc ON uc.user_id = sr.user_id
             AND uc.consent_type = 'SHARE' AND uc.is_agreed AND uc.withdrawn_at IS NULL
         WHERE sr.status = 'PUBLIC' AND sr.pii_check_status = 'PASSED'
@@ -48,8 +50,9 @@
     <select id="findWeeklyBest" resultMap="resultMap">
         SELECT sr.share_id, NULL AS user_id, sr.trip_id, sr.facility_id, sr.wellness_type_snapshot,
                sr.delta_body_relaxation, sr.delta_mental_calm, sr.delta_vitality, sr.delta_recovery_sense,
-               sr.review_text, sr.visited_ym, sr.status, sr.pii_check_status, sr.created_at
+               sr.review_text, sr.visited_ym, sr.status, sr.pii_check_status, sr.created_at, u.nickname
         FROM shared_records sr
+        JOIN users u ON u.user_id = sr.user_id
         JOIN user_consents uc ON uc.user_id = sr.user_id
             AND uc.consent_type = 'SHARE' AND uc.is_agreed AND uc.withdrawn_at IS NULL
         WHERE sr.status = 'PUBLIC' AND sr.pii_check_status = 'PASSED'
@@ -67,7 +70,7 @@
     <select id="findMyShareForTrip" resultMap="resultMap">
         SELECT sr.share_id, sr.user_id, sr.trip_id, sr.facility_id, sr.wellness_type_snapshot,
                sr.delta_body_relaxation, sr.delta_mental_calm, sr.delta_vitality, sr.delta_recovery_sense,
-               sr.review_text, sr.visited_ym, sr.status, sr.pii_check_status, sr.created_at
+               sr.review_text, sr.visited_ym, sr.status, sr.pii_check_status, sr.created_at, NULL AS nickname
         FROM shared_records sr
         WHERE sr.user_id = #{userId} AND sr.trip_id = #{tripId} AND sr.status = 'PUBLIC'
         ORDER BY sr.created_at DESC

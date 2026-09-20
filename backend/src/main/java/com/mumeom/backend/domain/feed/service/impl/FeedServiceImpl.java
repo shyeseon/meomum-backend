@@ -88,8 +88,12 @@ public class FeedServiceImpl implements FeedService {
         TripRecord before = tripRecords.stream().filter(r -> "BEFORE".equals(r.getRecordPhase())).findFirst().orElse(null);
         TripRecord after = tripRecords.stream().filter(r -> "AFTER".equals(r.getRecordPhase())).findFirst().orElse(null);
 
+        // shared_records.wellness_type_snapshot이 NOT NULL이라 유형 없이 공유하면 DB에서 터진다(500).
+        // 미리 검사해서 사용자가 조치할 수 있는 400으로 돌려준다.
         String wellnessType = wellnessTypeResultMapper.findCurrent(userId)
-                .map(WellnessTypeResult::getWellnessType).orElse(null);
+                .map(WellnessTypeResult::getWellnessType)
+                .orElseThrow(() -> new BusinessException(ErrorCode.INVALID_INPUT,
+                        "웰니스 유형 검사를 먼저 완료한 뒤 공유할 수 있어요."));
         String visitedYm = trip.getStartDate() == null ? null : trip.getStartDate().format(VISITED_YM_FORMAT);
 
         String shareId = Ulid.generate();
